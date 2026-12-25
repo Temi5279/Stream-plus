@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In — WatchStream Plus</title>
+    <meta
+      name="description"
+      content="Sign in or create a WatchStream Plus account to unlock Box Office rentals and sync your cinema library."
+    />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/style.css" />
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    <script type="module" src="../js/ui.js"></script>
+  </head>
+  <body data-page="auth">
+    <div id="navbar-host"></div>
+
+    <main class="auth-page">
+      <section class="auth-visual" aria-hidden="true">
+        <img src="../assets/images/salt-and-glass.jpg" alt="" />
+        <div class="auth-visual-copy">
+          <span class="page-kicker">Members &amp; Premieres</span>
+          <h2>Independent cinema, crafted for the dark room.</h2>
+          <p>
+            Rent festival standouts directly from their creators, pick up across devices, and keep
+            every screening inside your personal Liquid Glass library.
+          </p>
+        </div>
+      </section>
+
+      <section class="auth-panel" aria-label="Authentication">
+        <div class="auth-card">
+          <h1 id="auth-heading">Welcome back</h1>
+          <p id="auth-subheading">
+            Sign in to access your rentals, library, and synced watch history.
+          </p>
+
+          <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+            <button
+              type="button"
+              class="auth-tab active"
+              role="tab"
+              aria-selected="true"
+              data-auth-tab="signin"
+              id="tab-signin"
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              class="auth-tab"
+              role="tab"
+              aria-selected="false"
+              data-auth-tab="signup"
+              id="tab-signup"
+            >
+              Sign Up
+            </button>
+          </div>
+
+          <div class="auth-message" id="auth-message" role="alert"></div>
+
+          <!-- Sign In Form -->
+          <form id="signin-form" novalidate>
+            <div class="form-group">
+              <label for="signin-email" class="form-label">Email address</label>
+              <input
+                type="email"
+                id="signin-email"
+                class="form-input"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="signin-password" class="form-label">Password</label>
+              <input
+                type="password"
+                id="signin-password"
+                class="form-input"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+            <button type="submit" class="btn btn-gold btn-block" id="signin-submit">
+              Sign In
+            </button>
+          </form>
+
+          <!-- Sign Up Form -->
+          <form id="signup-form" hidden novalidate>
+            <div class="form-group">
+              <label for="signup-name" class="form-label">Full name</label>
+              <input
+                type="text"
+                id="signup-name"
+                class="form-input"
+                placeholder="Your name"
+                autocomplete="name"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="signup-email" class="form-label">Email address</label>
+              <input
+                type="email"
+                id="signup-email"
+                class="form-input"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="signup-password" class="form-label">Password</label>
+              <input
+                type="password"
+                id="signup-password"
+                class="form-input"
+                placeholder="At least 6 characters"
+                autocomplete="new-password"
+                required
+              />
+            </div>
+            <button type="submit" class="btn btn-gold btn-block" id="signup-submit">
+              Create Account
+            </button>
+          </form>
+
+          <p class="auth-footnote">
+            Secured by Supabase Auth. By continuing, you agree to WatchStream Plus terms for
+            independent film rentals.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <div id="footer-host"></div>
+  </body>
+</html>

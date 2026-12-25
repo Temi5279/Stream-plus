@@ -1,0 +1,295 @@
+/**
+ * WatchStream Plus — js/auth.js
+ * ----------------------------------------------------------------------------
+ * Authentication workflows and session-driven navbar updates.
+ * Controls:
+ *  - Email / password sign-in and sign-up via Supabase Auth
+ *  - Sign-out and graceful session cleanup
+ *  - Dynamic navbar auth slot (Sign In button vs. user avatar dropdown)
+ *  - Wiring auth/ tabs, validation, feedback banners, and redirect flow
+ */
+
+import { supabase, appPath } from "./config.js";
+import {
+  getActiveSession,
+  redirectIfAuthenticated,
+  sanitizeRedirectTarget,
+} from "./guard.js";
+
+/**
+ * Extract readable initials from a Supabase user object.
+ */
+export function getUserInitials(user) {
+  if (!user) return "WS";
+  const display = user.user_metadata?.full_name || user.email || "U";
+  const parts = display.trim().split(/[\s.@_-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return display.slice(0, 2).toUpperCase();
+}
+
+/**
+ * Friendly display name for the active user.
+ */
+export function getUserDisplayName(user) {
+  if (!user) return "Guest";
+  return (
+    user.user_metadata?.full_name ||
+    user.email?.split("@")[0] ||
+    "Member"
+  );
+}
+
+/**
+ * Sign in an existing user with email and password.
+ */
+export async function signInWithEmail(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Register a new WatchStream Plus member account.
+ */
+export async function signUpWithEmail(fullName, email, password) {
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      data: {
+        full_name: fullName.trim(),
+      },
+    },
+  });
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Sign out and return the visitor to the home page.
+ */
+export async function signOutUser() {
+  try {
+    await supabase.auth.signOut();
+  } finally {
+    window.location.href = appPath("");
+  }
+}
+
+/**
+ * Update the floating navbar auth slot with either "Sign In" or the
+ * authenticated member pill + dropdown menu.
+ */
+export function renderNavbarAuthSlot(session) {
+  const slot = document.getElementById("nav-auth-slot");
+  if (!slot) return;
+
+  if (!session?.user) {
+    slot.innerHTML = `
+      <a href="${appPath("auth/")}" class="nav-auth-btn nav-auth-desktop" id="nav-signin-btn">
+        <i data-lucide="user"></i>
+        <span>Sign In</span>
+      </a>
+    `;
+    window.lucide?.createIcons?.();
+    return;
+  }
+
+  const initials = getUserInitials(session.user);
+  const name = escapeHtml(getUserDisplayName(session.user));
+  const email = escapeHtml(session.user.email || "");
+
+  slot.innerHTML = `
+    <div class="profile-menu nav-auth-desktop">
+      <button type="button" class="profile-pill" id="profile-menu-btn" aria-expanded="false" aria-haspopup="menu">
+        <span class="profile-avatar">${escapeHtml(initials)}</span>
+        <span>${name}</span>
+      </button>
+      <div class="profile-dropdown" id="profile-dropdown" role="menu">
+        <div class="dropdown-header">
+          <div class="dropdown-name">${name}</div>
+          <div class="dropdown-email">${email}</div>
+        </div>
+        <a href="${appPath("library/")}" class="dropdown-item" role="menuitem">
+          <i data-lucide="bookmark"></i>
+          <span>My Library</span>
+        </a>
+        <a href="${appPath("box-office/")}" class="dropdown-item" role="menuitem">
+          <i data-lucide="ticket"></i>
+          <span>Box Office</span>
+        </a>
+        <button type="button" class="dropdown-item danger" id="nav-signout-btn" role="menuitem">
+          <i data-lucide="log-out"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  window.lucide?.createIcons?.();
+
+  const btn = document.getElementById("profile-menu-btn");
+  const menu = document.getElementById("profile-dropdown");
+  const outBtn = document.getElementById("nav-signout-btn");
+
+  btn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isOpen = menu.classList.toggle("open");
+    btn.setAttribute("aria-expanded", String(isOpen));
+  });
+
+  document.addEventListener("click", () => {
+    menu?.classList.remove("open");
+    btn?.setAttribute("aria-expanded", "false");
+  });
+
+  outBtn?.addEventListener("click", signOutUser);
+}
+
+/**
+ * Subscribe navbar UI to live Supabase auth state changes.
+ */
+export async function bindNavbarSessionSync() {
+  const session = await getActiveSession();
+  renderNavbarAuthSlot(session);
+
+  supabase.auth.onAuthStateChange((_event, nextSession) => {
+    renderNavbarAuthSlot(nextSession);
+  });
+
+  return session;
+}
+
+/**
+ * Initialize interactive tabs and forms on auth/.
+ */
+export async function initAuthPage() {
+  await redirectIfAuthenticated("");
+
+  const tabs = document.querySelectorAll("[data-auth-tab]");
+  const signinForm = document.getElementById("signin-form");
+  const signupForm = document.getElementById("signup-form");
+  const messageEl = document.getElementById("auth-message");
+  const headingEl = document.getElementById("auth-heading");
+  const subEl = document.getElementById("auth-subheading");
+
+  const params = new URLSearchParams(window.location.search);
+  const redirectTarget = appPath(sanitizeRedirectTarget(params.get("redirect")) || "");
+
+  function showMessage(text, type = "error") {
+    if (!messageEl) return;
+    messageEl.textContent = text;
+    messageEl.className = `auth-message show ${type}`;
+  }
+
+  function clearMessage() {
+    if (!messageEl) return;
+    messageEl.className = "auth-message";
+    messageEl.textContent = "";
+  }
+
+  function setMode(mode) {
+    clearMessage();
+    tabs.forEach((t) => {
+      const isActive = t.dataset.authTab === mode;
+      t.classList.toggle("active", isActive);
+      t.setAttribute("aria-selected", String(isActive));
+    });
+    const isSignup = mode === "signup";
+    if (signinForm) signinForm.hidden = isSignup;
+    if (signupForm) signupForm.hidden = !isSignup;
+    if (headingEl) headingEl.textContent = isSignup ? "Create your pass" : "Welcome back";
+    if (subEl) {
+      subEl.textContent = isSignup
+        ? "Join WatchStream Plus to rent premieres and track your cinema library."
+        : "Sign in to access your rentals, library, and synced watch history.";
+    }
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => setMode(tab.dataset.authTab));
+  });
+
+  if (params.get("mode") === "signup") {
+    setMode("signup");
+  }
+
+  signinForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearMessage();
+    const email = document.getElementById("signin-email").value;
+    const password = document.getElementById("signin-password").value;
+    const submitBtn = signinForm.querySelector('button[type="submit"]');
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Signing in…";
+
+    try {
+      await signInWithEmail(email, password);
+      showMessage("Signed in. Taking you back to the screening room…", "success");
+      setTimeout(() => {
+        window.location.href = redirectTarget;
+      }, 500);
+    } catch (err) {
+      showMessage(err.message || "Could not sign in. Please check your credentials.", "error");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Sign In";
+    }
+  });
+
+  signupForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearMessage();
+    const fullName = document.getElementById("signup-name").value;
+    const email = document.getElementById("signup-email").value;
+    const password = document.getElementById("signup-password").value;
+    const submitBtn = signupForm.querySelector('button[type="submit"]');
+
+    if (password.length < 6) {
+      showMessage("Password must be at least 6 characters long.", "error");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Creating account…";
+
+    try {
+      const data = await signUpWithEmail(fullName, email, password);
+      if (data.session) {
+        showMessage("Welcome to WatchStream Plus! Redirecting…", "success");
+        setTimeout(() => {
+          window.location.href = redirectTarget;
+        }, 650);
+      } else {
+        showMessage(
+          "Account created! Check your email inbox to confirm your address before signing in.",
+          "success"
+        );
+      }
+    } catch (err) {
+      showMessage(err.message || "Could not create your account.", "error");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Create Account";
+    }
+  });
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => {
+    const map = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return map[ch];
+  });
+}

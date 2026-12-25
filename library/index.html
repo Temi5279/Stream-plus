@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Library — WatchStream Plus</title>
+    <meta
+      name="description"
+      content="Access your rented Box Office premieres and synced watch history on WatchStream Plus."
+    />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/style.css" />
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    <script type="module" src="../js/ui.js"></script>
+  </head>
+  <body data-page="library">
+    <div id="navbar-host"></div>
+
+    <main>
+      <header class="page-header">
+        <div class="section-head">
+          <div>
+            <span class="page-kicker blue">Personal Screening Room</span>
+            <h1 class="page-title">My Library</h1>
+            <p class="page-subtitle">
+              Your unlocked Box Office rentals and synced watch history across devices.
+            </p>
+          </div>
+          <button type="button" class="btn btn-glass btn-sm" id="library-signout-btn">
+            <i data-lucide="log-out"></i>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="content-shell">
+        <div class="stats-strip" aria-label="Library overview">
+          <div class="stat-card">
+            <div class="stat-label">Active Rentals</div>
+            <div class="stat-value" id="stat-rentals">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Films Watched</div>
+            <div class="stat-value" id="stat-watched">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Watch Time</div>
+            <div class="stat-value" id="stat-minutes">0m</div>
+          </div>
+        </div>
+
+        <section class="film-section" aria-labelledby="heading-rentals">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title" id="heading-rentals">Rented &amp; Unlocked</h2>
+              <p class="section-subtitle">Available for unlimited 4K playback during your 48-hour window.</p>
+            </div>
+            <a href="../box-office/" class="section-link">
+              <span>Explore Box Office</span>
+              <i data-lucide="arrow-right"></i>
+            </a>
+          </div>
+          <div class="movie-grid" id="library-rentals-grid"></div>
+        </section>
+
+        <section class="film-section" aria-labelledby="heading-history">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title" id="heading-history">Watch History</h2>
+              <p class="section-subtitle">Pick up right where you left off with automatic resume tracking.</p>
+            </div>
+          </div>
+          <div class="movie-grid" id="library-history-grid"></div>
+        </section>
+      </div>
+    </main>
+
+    <div id="footer-host"></div>
+  </body>
+</html>

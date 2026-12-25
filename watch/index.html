@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Now Playing — WatchStream Plus</title>
+    <meta
+      name="description"
+      content="Stream indie films and Box Office premieres with the custom WatchStream Plus cinema player."
+    />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/style.css" />
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    <script type="module" src="../js/ui.js"></script>
+  </head>
+  <body data-page="watch">
+    <div id="navbar-host"></div>
+
+    <main class="watch-main">
+      <a href="../" class="watch-back" id="watch-back-link">
+        <i data-lucide="arrow-left"></i>
+        <span>Back to Browse</span>
+      </a>
+
+      <!-- Custom Liquid Glass Video Player -->
+      <section class="player-shell" id="player-shell" aria-label="Video Player">
+        <video
+          id="ws-video"
+          class="player-video"
+          playsinline
+          preload="metadata"
+        ></video>
+
+        <!-- Auth / Box Office Rental Gate -->
+        <div class="player-gate hidden" id="player-gate" role="region" aria-label="Access Required"></div>
+
+        <!-- Center Click-to-Play Overlay -->
+        <button
+          type="button"
+          class="player-center-btn"
+          id="player-center-btn"
+          aria-label="Play or pause film"
+        >
+          <span class="player-center-orb">
+            <i data-lucide="play"></i>
+          </span>
+        </button>
+
+        <!-- Translucent Control Bar -->
+        <div class="player-controls" id="player-controls">
+          <div class="player-scrubber">
+            <div class="scrubber-track">
+              <div class="scrubber-buffer" id="scrubber-buffer"></div>
+              <div class="scrubber-fill" id="scrubber-fill"></div>
+            </div>
+            <input
+              type="range"
+              id="scrubber-input"
+              class="scrubber-input"
+              min="0"
+              max="100"
+              step="0.1"
+              value="0"
+              aria-label="Seek timeline"
+            />
+          </div>
+
+          <div class="controls-row">
+            <div class="controls-left">
+              <button type="button" class="ctrl-btn" id="ctrl-play" aria-label="Play or pause">
+                <i data-lucide="play"></i>
+              </button>
+              <button type="button" class="ctrl-btn" id="ctrl-back" aria-label="Rewind 10 seconds">
+                <i data-lucide="rotate-ccw"></i>
+              </button>
+              <button type="button" class="ctrl-btn" id="ctrl-fwd" aria-label="Forward 10 seconds">
+                <i data-lucide="rotate-cw"></i>
+              </button>
+              <button type="button" class="ctrl-btn" id="ctrl-mute" aria-label="Toggle mute">
+                <i data-lucide="volume-2"></i>
+              </button>
+              <input
+                type="range"
+                id="ctrl-volume"
+                class="volume-slider"
+                min="0"
+                max="1"
+                step="0.05"
+                value="1"
+                aria-label="Volume"
+              />
+              <span class="player-time" id="ctrl-time">0:00 / 0:00</span>
+            </div>
+
+            <div class="controls-right">
+              <select id="ctrl-speed" class="speed-select" aria-label="Playback speed">
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+              <button type="button" class="ctrl-btn" id="ctrl-pip" aria-label="Picture in picture">
+                <i data-lucide="picture-in-picture-2"></i>
+              </button>
+              <button type="button" class="ctrl-btn" id="ctrl-fullscreen" aria-label="Toggle fullscreen">
+                <i data-lucide="maximize"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Film Metadata + Live Telemetry Panel -->
+      <section class="watch-details">
+        <div class="watch-info-card">
+          <div class="watch-title-row">
+            <h1 class="watch-title" id="watch-title">Loading film…</h1>
+            <span class="meta-pill gold" id="watch-badge">Premiere</span>
+          </div>
+          <div class="hero-meta" id="watch-meta"></div>
+          <p class="watch-synopsis" id="watch-synopsis"></p>
+          <div class="watch-credits" id="watch-credits"></div>
+        </div>
+
+        <aside class="telemetry-card" aria-label="Watch-time telemetry monitor">
+          <h3>
+            <i data-lucide="activity"></i>
+            <span>Watch-Time Telemetry</span>
+          </h3>
+          <div class="telemetry-row">
+            <span>Table</span>
+            <strong>watch_logs</strong>
+          </div>
+          <div class="telemetry-row">
+            <span>video_id</span>
+            <strong id="telemetry-video-id">—</strong>
+          </div>
+          <div class="telemetry-row">
+            <span>creator_id</span>
+            <strong id="telemetry-creator-id">—</strong>
+          </div>
+          <div class="telemetry-row">
+            <span>Pending Batch</span>
+            <strong id="telemetry-session-sec">0s</strong>
+          </div>
+          <div class="telemetry-row">
+            <span>Session Total</span>
+            <strong id="telemetry-total-sec">0s</strong>
+          </div>
+          <div class="telemetry-status" id="telemetry-status">Initializing telemetry engine…</div>
+        </aside>
+      </section>
+    </main>
+
+    <div id="footer-host"></div>
+  </body>
+</html>
