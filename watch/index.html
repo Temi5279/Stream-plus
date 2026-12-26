@@ -15,9 +15,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../css/style.css?v=20" />
+    <link rel="stylesheet" href="../css/style.css?v=21" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="../js/ui.js?v=24"></script>
+    <script type="module" src="../js/ui.js?v=25"></script>
   </head>
   <body data-page="watch" class="auth-loading">
     <div id="navbar-host"></div>
@@ -122,9 +122,11 @@
                   aria-label="Playback settings"
                   hidden
                 >
-                  <div class="settings-section" id="settings-quality-section" hidden>
+                  <div class="settings-section" id="settings-quality-section">
                     <div class="settings-section-label">Quality</div>
-                    <div class="settings-options" id="settings-quality-options" role="group" aria-label="Video quality"></div>
+                    <div class="settings-options" id="settings-quality-options" role="group" aria-label="Video quality">
+                      <button type="button" class="settings-option active" data-quality="-1" role="menuitemradio" aria-checked="true">Auto</button>
+                    </div>
                   </div>
                   <div class="settings-section" id="settings-speed-section">
                     <div class="settings-section-label">Speed</div>

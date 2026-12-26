@@ -31,7 +31,7 @@ import {
   redirectToLanding,
   buildAuthRedirectUrl,
 } from "./guard.js";
-import { initWatchPage } from "./player.js?v=13";
+import { initWatchPage } from "./player.js?v=14";
 import {
   initAnalytics,
   getAnalyticsConsent,
@@ -673,7 +673,7 @@ export function createMovieCard(movie, { isRented = false, progressPercent = 0, 
 
   card.innerHTML = `
     <div class="card-media">
-      <img src="${escapeHtml(movie.image)}" alt="${escapeHtml(movie.title)}" loading="lazy" />
+      <img src="${escapeHtml(movie.image)}" alt="${escapeHtml(movie.title)}" loading="lazy" referrerpolicy="no-referrer" />
       <div class="card-badges">
         <div class="badge-group">${leftBadge}</div>
         <div class="badge-group">${rightBadge}</div>
@@ -806,6 +806,7 @@ async function initHomePage(session) {
     const heroExploreBtn = document.getElementById("hero-explore-btn");
 
     if (heroBg) {
+      heroBg.referrerPolicy = "no-referrer";
       heroBg.src = featured.image;
       heroBg.alt = featured.title;
     }

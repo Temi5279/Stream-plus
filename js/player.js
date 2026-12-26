@@ -302,13 +302,62 @@ function formatLevelLabel(level, index) {
 }
 
 /**
+ * Render a clean Auto / detected-resolution quality entry for direct MP4 or
+ * native HLS streams so the Quality selector stays visible alongside Speed.
+ */
+function populateFallbackQualityMenu(videoEl, qualitySection, qualityOptionsEl, movie) {
+  if (!qualityOptionsEl) return;
+  if (qualitySection) qualitySection.hidden = false;
+
+  const renderLabel = () => {
+    const h = Number(videoEl?.videoHeight) || 0;
+    const label = h > 0 ? `Auto (${h}p)` : movie?.quality ? `Auto (${movie.quality})` : "Auto";
+    qualityOptionsEl.innerHTML = "";
+    const autoBtn = document.createElement("button");
+    autoBtn.type = "button";
+    autoBtn.className = "settings-option active";
+    autoBtn.dataset.quality = "auto";
+    autoBtn.setAttribute("role", "menuitemradio");
+    autoBtn.setAttribute("aria-checked", "true");
+    autoBtn.textContent = label;
+    qualityOptionsEl.appendChild(autoBtn);
+
+    if (h > 0) {
+      const sourceBtn = document.createElement("button");
+      sourceBtn.type = "button";
+      sourceBtn.className = "settings-option";
+      sourceBtn.dataset.quality = "source";
+      sourceBtn.setAttribute("role", "menuitemradio");
+      sourceBtn.setAttribute("aria-checked", "false");
+      sourceBtn.textContent = `${h}p (Source)`;
+      qualityOptionsEl.appendChild(sourceBtn);
+    }
+  };
+
+  renderLabel();
+  qualityOptionsEl.onclick = (e) => {
+    const btn = e.target.closest?.("[data-quality]");
+    if (!btn) return;
+    qualityOptionsEl.querySelectorAll("[data-quality]").forEach((opt) => {
+      const isActive = opt === btn;
+      opt.classList.toggle("active", isActive);
+      opt.setAttribute("aria-checked", String(isActive));
+    });
+  };
+  qualityOptionsEl._syncLevels = renderLabel;
+}
+
+/**
  * Populate and bind the Midnight Obsidian quality list inside the Settings
  * gear popover from hls.levels (sorted highest resolution first, deduplicated by height).
  */
-function setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast) {
+function setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast, onFatalFallback = null) {
   if (!qualityOptionsEl || !hls) return;
 
   let selectedLevel = -1;
+  let networkRetryCount = 0;
+
+  if (qualitySection) qualitySection.hidden = false;
 
   const setActiveButton = (value) => {
     qualityOptionsEl.querySelectorAll("[data-quality]").forEach((btn) => {
@@ -318,11 +367,19 @@ function setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast) {
     });
   };
 
-  const updateAutoLabel = () => {
+  const updateAutoLabel = (switchedLevelIndex = -1) => {
     const autoBtn = qualityOptionsEl.querySelector('[data-quality="-1"]');
     if (!autoBtn) return;
-    const current = hls.levels?.[hls.currentLevel];
-    if (hls.autoLevelEnabled && current?.height) {
+    const idx =
+      switchedLevelIndex >= 0
+        ? switchedLevelIndex
+        : hls.currentLevel >= 0
+          ? hls.currentLevel
+          : hls.loadLevel >= 0
+            ? hls.loadLevel
+            : hls.nextAutoLevel;
+    const current = idx >= 0 ? hls.levels?.[idx] : null;
+    if (selectedLevel < 0 && current?.height) {
       autoBtn.textContent = `Auto (${current.height}p)`;
     } else {
       autoBtn.textContent = "Auto";
@@ -331,9 +388,11 @@ function setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast) {
 
   const populate = () => {
     const levels = Array.isArray(hls.levels) ? hls.levels : [];
+    if (qualitySection) qualitySection.hidden = false;
     if (!levels.length) {
-      if (qualitySection) qualitySection.hidden = true;
-      qualityOptionsEl.innerHTML = "";
+      qualityOptionsEl.innerHTML = `
+        <button type="button" class="settings-option active" data-quality="-1" role="menuitemradio" aria-checked="true">Auto</button>
+      `;
       return;
     }
 
@@ -377,36 +436,41 @@ function setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast) {
 
     selectedLevel = -1;
     setActiveButton(-1);
-    if (qualitySection) qualitySection.hidden = false;
   };
 
   const HlsCtor = window.Hls;
   if (HlsCtor?.Events) {
-    hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
+    hls.on(HlsCtor.Events.MANIFEST_PARSED, (_event, data) => {
+      networkRetryCount = 0;
       populate();
-      updateAutoLabel();
+      updateAutoLabel(typeof data?.firstLevel === "number" ? data.firstLevel : -1);
     });
 
-    hls.on(HlsCtor.Events.LEVEL_LOADED, () => {
-      if (!qualityOptionsEl.querySelector("[data-quality]")) {
+    hls.on(HlsCtor.Events.LEVEL_LOADED, (_event, data) => {
+      if (qualityOptionsEl.querySelectorAll("[data-quality]").length <= 1) {
         populate();
       }
-      updateAutoLabel();
+      updateAutoLabel(typeof data?.level === "number" ? data.level : -1);
     });
 
-    hls.on(HlsCtor.Events.LEVEL_SWITCHED, () => {
-      updateAutoLabel();
+    hls.on(HlsCtor.Events.LEVEL_SWITCHED, (_event, data) => {
+      updateAutoLabel(typeof data?.level === "number" ? data.level : -1);
     });
 
     hls.on(HlsCtor.Events.ERROR, (_event, data) => {
       if (!data?.fatal) return;
-      if (data.type === HlsCtor.ErrorTypes.NETWORK_ERROR) {
+      if (data.type === HlsCtor.ErrorTypes.NETWORK_ERROR && networkRetryCount < 1) {
+        networkRetryCount += 1;
         hls.startLoad();
       } else if (data.type === HlsCtor.ErrorTypes.MEDIA_ERROR) {
         hls.recoverMediaError();
+      } else if (typeof onFatalFallback === "function") {
+        onFatalFallback();
       } else {
         destroyActiveHls();
-        showToast?.("Stream playback encountered an error.", "error");
+        renderTokenAuthError(() => {
+          showToast?.("Retrying playback…", "info");
+        });
       }
     });
   }
@@ -428,7 +492,11 @@ function setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast) {
 
   // Expose helper so opening the Settings menu always reflects live HLS levels
   qualityOptionsEl._syncLevels = () => {
-    if (!qualityOptionsEl.querySelector("[data-quality]") && Array.isArray(hls.levels) && hls.levels.length) {
+    if (
+      qualityOptionsEl.querySelectorAll("[data-quality]").length <= 1 &&
+      Array.isArray(hls.levels) &&
+      hls.levels.length
+    ) {
       populate();
     }
     updateAutoLabel();
@@ -438,25 +506,66 @@ function setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast) {
 /**
  * Attach MP4 or HLS (.m3u8) stream to the <video> element.
  * For .m3u8: prefers hls.js on MSE-capable browsers, falls back to native HLS
- * for Safari/iOS, and plays .mp4 normally.
+ * for Safari/iOS, and sends credentials ONLY for media.watchstream.app so
+ * public CORS-enabled streams play cleanly without credential rejections.
  */
-async function attachSource(videoEl, rawUrl, { qualitySection, qualityOptionsEl, showToast } = {}) {
+async function attachSource(
+  videoEl,
+  rawUrl,
+  { qualitySection, qualityOptionsEl, showToast, fallbackUrl = "", movie = null, isFallbackAttempt = false } = {}
+) {
   destroyActiveHls();
-  if (qualitySection) qualitySection.hidden = true;
-  if (qualityOptionsEl) {
-    qualityOptionsEl.innerHTML = "";
-    qualityOptionsEl.onclick = null;
-  }
+  clearTokenError();
+  if (qualitySection) qualitySection.hidden = false;
 
   const url = resolveMediaUrl(rawUrl);
+  const resolvedFallback = fallbackUrl ? resolveMediaUrl(fallbackUrl) : "";
+  const canTryFallback = Boolean(resolvedFallback && resolvedFallback !== url && !isFallbackAttempt);
   const isHls = /\.m3u8(\?|$)/i.test(url);
 
+  const tryFallbackOrError = (reason = "Stream playback error") => {
+    if (canTryFallback) {
+      console.info(`[player] Switching to fallback stream after: ${reason}`);
+      return attachSource(videoEl, resolvedFallback, {
+        qualitySection,
+        qualityOptionsEl,
+        showToast,
+        fallbackUrl: "",
+        movie,
+        isFallbackAttempt: true,
+      });
+    }
+    renderTokenAuthError(() => {
+      attachSource(videoEl, rawUrl, {
+        qualitySection,
+        qualityOptionsEl,
+        showToast,
+        fallbackUrl: resolvedFallback,
+        movie,
+        isFallbackAttempt: false,
+      });
+    });
+    showToast?.("Unable to start playback. Please try again.", "error");
+    return null;
+  };
+
+  videoEl.onerror = () => {
+    if (videoEl.getAttribute("src") && canTryFallback) {
+      videoEl.onerror = null;
+      tryFallbackOrError("video element error");
+    }
+  };
+
   if (!isHls) {
+    videoEl.removeAttribute("crossorigin");
+    populateFallbackQualityMenu(videoEl, qualitySection, qualityOptionsEl, movie);
+    videoEl.addEventListener("loadedmetadata", () => qualityOptionsEl?._syncLevels?.(), { once: true });
     videoEl.src = url;
+    videoEl.load();
     return null;
   }
 
-  // Authorize Cloudflare R2 HLS stream cookie before loading .m3u8 manifest
+  // Authorize Cloudflare R2 HLS stream cookie ONLY for media.watchstream.app
   const folder = extractMediaFolder(url);
   if (folder) {
     try {
@@ -465,14 +574,8 @@ async function attachSource(videoEl, rawUrl, { qualitySection, qualityOptionsEl,
       startTokenRefresh(folder);
     } catch (err) {
       console.warn("[player] Stream token request failed:", err?.message || err);
-      renderTokenAuthError(() => {
-        attachSource(videoEl, rawUrl, { qualitySection, qualityOptionsEl, showToast });
-      });
-      showToast?.("Unable to start playback. Please try again.", "error");
-      return null;
+      return tryFallbackOrError(err?.message || "token auth failed");
     }
-  } else {
-    clearTokenError();
   }
 
   // Prefer hls.js when MSE is supported so adaptive ABR & manual quality switching work consistently
@@ -482,12 +585,16 @@ async function attachSource(videoEl, rawUrl, { qualitySection, qualityOptionsEl,
       const hls = new HlsCtor({
         enableWorker: true,
         lowLatencyMode: false,
-        xhrSetup: (xhr) => {
-          xhr.withCredentials = true;
+        xhrSetup: (xhr, reqUrl) => {
+          // Send cookies strictly to media.watchstream.app so public CDNs with ACAO:* aren't blocked
+          const needsCreds = Boolean(extractMediaFolder(reqUrl || url));
+          xhr.withCredentials = needsCreds;
         },
       });
       activeHls = hls;
-      setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast);
+      setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast, () => {
+        tryFallbackOrError("fatal HLS error");
+      });
       hls.loadSource(url);
       hls.attachMedia(videoEl);
       return hls;
@@ -498,11 +605,19 @@ async function attachSource(videoEl, rawUrl, { qualitySection, qualityOptionsEl,
 
   // Native HLS fallback for Safari / iOS
   if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
-    videoEl.crossOrigin = "use-credentials";
+    if (folder) {
+      videoEl.crossOrigin = "use-credentials";
+    } else {
+      videoEl.removeAttribute("crossorigin");
+    }
+    populateFallbackQualityMenu(videoEl, qualitySection, qualityOptionsEl, movie);
     videoEl.src = url;
+    videoEl.load();
     return null;
   }
 
+  videoEl.removeAttribute("crossorigin");
+  populateFallbackQualityMenu(videoEl, qualitySection, qualityOptionsEl, movie);
   videoEl.src = url;
   showToast?.("Your browser does not support HLS playback.", "error");
   return null;
@@ -576,6 +691,7 @@ export async function initWatchPage({ showToast }) {
   const qualitySection = document.getElementById("settings-quality-section");
   const qualityOptionsEl = document.getElementById("settings-quality-options");
   const streamToPlay = isTrailerMode ? movie.trailerUrl : movie.streamUrl;
+  const fallbackStream = isTrailerMode ? movie.fallbackUrl || "" : movie.fallbackUrl || "";
 
   // Auto-detect and show the real video duration once stream metadata loads
   const syncRealDuration = () => {
@@ -590,7 +706,13 @@ export async function initWatchPage({ showToast }) {
   video.addEventListener("loadedmetadata", syncRealDuration);
   video.addEventListener("durationchange", syncRealDuration);
 
-  await attachSource(video, streamToPlay, { qualitySection, qualityOptionsEl, showToast });
+  await attachSource(video, streamToPlay, {
+    qualitySection,
+    qualityOptionsEl,
+    showToast,
+    fallbackUrl: fallbackStream,
+    movie,
+  });
 
   // Restore saved playback position for full features
   if (!isTrailerMode) {
