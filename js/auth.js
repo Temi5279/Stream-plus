@@ -219,6 +219,14 @@ export async function initAuthPage() {
     setMode("signup");
   }
 
+  const prefillEmail = params.get("email");
+  if (prefillEmail) {
+    const signupEmailInput = document.getElementById("signup-email");
+    const signinEmailInput = document.getElementById("signin-email");
+    if (signupEmailInput) signupEmailInput.value = prefillEmail;
+    if (signinEmailInput) signinEmailInput.value = prefillEmail;
+  }
+
   signinForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearMessage();

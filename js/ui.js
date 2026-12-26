@@ -10,7 +10,7 @@
  *  - Page bootstrapping via `document.body.dataset.page` (zero inline scripts!)
  */
 
-import { appPath } from "./config.js";
+import { appPath, supabase } from "./config.js";
 import {
   fetchMovies,
   fetchUserRentals,
@@ -22,7 +22,167 @@ import { bindNavbarSessionSync, initAuthPage, signOutUser } from "./auth.js";
 import { getActiveSession, requireAuth, buildAuthRedirectUrl } from "./guard.js";
 import { initWatchPage } from "./player.js";
 
-/* ── Shared Chrome: Navbar & Footer ───────────────────────────────────────── */
+/* ── PWA Metadata, Service Worker & Install Prompt ────────────────────────── */
+
+let deferredInstallPrompt = null;
+let pwaIsInstalled = false;
+let pwaIsIOS = false;
+
+function ensureHeadTag(selector, tagName, attrs) {
+  let el = document.head.querySelector(selector);
+  if (!el) {
+    el = document.createElement(tagName);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    document.head.appendChild(el);
+  }
+}
+
+export function initPWASetup() {
+  ensureHeadTag('link[rel="manifest"]', "link", {
+    rel: "manifest",
+    href: appPath("manifest.json"),
+  });
+  ensureHeadTag('meta[name="theme-color"]', "meta", {
+    name: "theme-color",
+    content: "#07080C",
+  });
+  ensureHeadTag('link[rel="apple-touch-icon"]', "link", {
+    rel: "apple-touch-icon",
+    href: appPath("assets/icons/apple-touch-icon.png"),
+  });
+  ensureHeadTag('meta[name="mobile-web-app-capable"]', "meta", {
+    name: "mobile-web-app-capable",
+    content: "yes",
+  });
+  ensureHeadTag('meta[name="apple-mobile-web-app-capable"]', "meta", {
+    name: "apple-mobile-web-app-capable",
+    content: "yes",
+  });
+  ensureHeadTag('meta[name="apple-mobile-web-app-status-bar-style"]', "meta", {
+    name: "apple-mobile-web-app-status-bar-style",
+    content: "black-translucent",
+  });
+  ensureHeadTag('meta[name="apple-mobile-web-app-title"]', "meta", {
+    name: "apple-mobile-web-app-title",
+    content: "WS Plus",
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register(appPath("sw.js"), { scope: appPath("") })
+        .catch((err) => {
+          console.info("[pwa] Service worker registration skipped:", err.message);
+        });
+    });
+  }
+
+  pwaIsInstalled =
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+  pwaIsIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent || "");
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    updateInstallButtons();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    pwaIsInstalled = true;
+    deferredInstallPrompt = null;
+    updateInstallButtons();
+    showToast("WatchStream Plus installed on your device.", "gold");
+  });
+
+  initOfflineIndicator();
+  updateInstallButtons();
+}
+
+function openIOSInstallGuide() {
+  const backdrop = ensureModalHost();
+  backdrop.innerHTML = `
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Install WatchStream Plus on iOS">
+      <div class="modal-body">
+        <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close guide">
+          <i data-lucide="x"></i>
+        </button>
+        <span class="page-kicker">Install App</span>
+        <h2>Add WatchStream Plus to your Home Screen</h2>
+        <p>Launch straight into the screening room in standalone mode on iPhone or iPad.</p>
+        <ol class="ios-guide-steps">
+          <li>Tap the <strong>Share</strong> button in Safari's toolbar.</li>
+          <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong> in the top-right corner.</li>
+        </ol>
+        <button type="button" class="btn btn-gold btn-block" id="modal-ios-done">Got it</button>
+      </div>
+    </div>
+  `;
+  backdrop.classList.add("open");
+  window.lucide?.createIcons?.();
+  document.getElementById("modal-close-btn")?.addEventListener("click", closeModal);
+  document.getElementById("modal-ios-done")?.addEventListener("click", closeModal);
+}
+
+async function handleInstallClick() {
+  if (deferredInstallPrompt) {
+    await deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === "accepted") {
+      pwaIsInstalled = true;
+      deferredInstallPrompt = null;
+    }
+    updateInstallButtons();
+    return;
+  }
+  if (pwaIsIOS) {
+    openIOSInstallGuide();
+  }
+}
+
+function updateInstallButtons() {
+  const canPrompt = !pwaIsInstalled && (Boolean(deferredInstallPrompt) || pwaIsIOS);
+  const navBtn = document.getElementById("nav-install-btn");
+  const footerBtn = document.getElementById("footer-install-btn");
+
+  if (navBtn) {
+    navBtn.hidden = !canPrompt;
+    navBtn.onclick = handleInstallClick;
+  }
+  if (footerBtn) {
+    footerBtn.hidden = !canPrompt;
+    footerBtn.onclick = handleInstallClick;
+  }
+}
+
+function initOfflineIndicator() {
+  const updateBanner = () => {
+    let banner = document.getElementById("offline-banner");
+    if (navigator.onLine) {
+      banner?.remove();
+      return;
+    }
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "offline-banner";
+      banner.className = "offline-banner";
+      banner.setAttribute("role", "status");
+      banner.innerHTML = `
+        <i data-lucide="wifi-off"></i>
+        <span>Offline Mode — Showing cached content</span>
+      `;
+      document.body.appendChild(banner);
+      window.lucide?.createIcons?.();
+    }
+  };
+
+  window.addEventListener("online", updateBanner);
+  window.addEventListener("offline", updateBanner);
+  updateBanner();
+}
+
+/* ── Shared Chrome: Navbar, Mobile Bottom Bar & Footer ────────────────────── */
 
 export function renderNavbar(activePage = "home") {
   const host = document.getElementById("navbar-host");
@@ -57,42 +217,23 @@ export function renderNavbar(activePage = "home") {
         </div>
 
         <div class="nav-actions">
+          <button
+            type="button"
+            class="nav-install-btn"
+            id="nav-install-btn"
+            hidden
+          >
+            <i data-lucide="download"></i>
+            <span>Install</span>
+          </button>
           <div id="nav-auth-slot">
             <a href="${appPath("auth/")}" class="nav-auth-btn nav-auth-desktop" id="nav-signin-btn">
               <i data-lucide="user"></i>
               <span>Sign In</span>
             </a>
           </div>
-          <button
-            type="button"
-            class="icon-glass-btn nav-mobile-toggle"
-            id="mobile-menu-toggle"
-            aria-label="Open menu"
-            aria-expanded="false"
-          >
-            <i data-lucide="menu"></i>
-          </button>
         </div>
       </nav>
-    </div>
-
-    <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
-      <a href="${appPath("")}" class="${linkClass("home")}">
-        <i data-lucide="sparkles"></i>
-        <span>Home</span>
-      </a>
-      <a href="${appPath("box-office/")}" class="${linkClass("boxoffice")}">
-        <i data-lucide="ticket"></i>
-        <span>Box Office</span>
-      </a>
-      <a href="${appPath("library/")}" class="${linkClass("library")}">
-        <i data-lucide="bookmark"></i>
-        <span>Library</span>
-      </a>
-      <a href="${appPath("auth/")}" class="nav-link" id="mobile-auth-link">
-        <i data-lucide="user"></i>
-        <span>Sign In / Account</span>
-      </a>
     </div>
   `;
 
@@ -103,17 +244,46 @@ export function renderNavbar(activePage = "home") {
   const onScroll = () => nav?.classList.toggle("scrolled", window.scrollY > 24);
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+  updateInstallButtons();
+}
 
-  // Mobile drawer toggle
-  const toggleBtn = document.getElementById("mobile-menu-toggle");
-  const drawer = document.getElementById("mobile-drawer");
-  toggleBtn?.addEventListener("click", () => {
-    const open = drawer.classList.toggle("open");
-    toggleBtn.setAttribute("aria-expanded", String(open));
-    drawer.setAttribute("aria-hidden", String(!open));
-    toggleBtn.innerHTML = `<i data-lucide="${open ? "x" : "menu"}"></i>`;
-    window.lucide?.createIcons?.();
-  });
+export function renderMobileBottomNav(activePage = "home", session = null) {
+  let nav = document.getElementById("mobile-bottom-nav");
+  if (!nav) {
+    nav = document.createElement("nav");
+    nav.id = "mobile-bottom-nav";
+    nav.className = "mobile-bottom-nav";
+    nav.setAttribute("aria-label", "Mobile Navigation");
+    document.body.appendChild(nav);
+  }
+
+  const isSignedIn = Boolean(session?.user);
+  const tabClass = (page) => `mobile-tab${activePage === page ? " active" : ""}`;
+  const accountHref = isSignedIn ? appPath("library/") : appPath("auth/");
+  const accountLabel = isSignedIn ? "Profile" : "Account";
+  const accountIcon = isSignedIn ? "user-check" : "user";
+  const accountActive = activePage === "auth";
+
+  nav.innerHTML = `
+    <a href="${appPath("")}" class="${tabClass("home")}" id="mobile-tab-home">
+      <i data-lucide="home"></i>
+      <span>Home</span>
+    </a>
+    <a href="${appPath("box-office/")}" class="${tabClass("boxoffice")}" id="mobile-tab-boxoffice">
+      <i data-lucide="ticket"></i>
+      <span>Box Office</span>
+    </a>
+    <a href="${appPath("library/")}" class="${tabClass("library")}" id="mobile-tab-library">
+      <i data-lucide="bookmark"></i>
+      <span>Library</span>
+    </a>
+    <a href="${accountHref}" class="${accountActive ? "mobile-tab active" : "mobile-tab"}" id="mobile-tab-account">
+      <i data-lucide="${accountIcon}"></i>
+      <span>${accountLabel}</span>
+    </a>
+  `;
+
+  window.lucide?.createIcons?.();
 }
 
 export function renderFooter() {
@@ -133,12 +303,17 @@ export function renderFooter() {
           <a href="${appPath("box-office/")}">Box Office</a>
           <a href="${appPath("library/")}">My Library</a>
           <a href="${appPath("auth/")}">Account</a>
+          <button type="button" class="footer-install-btn" id="footer-install-btn" hidden>
+            <i data-lucide="download"></i>
+            <span>Install App</span>
+          </button>
         </div>
         <div class="footer-copy">© 2026 WatchStream Plus · plus.watchstream.app</div>
       </div>
     </footer>
   `;
   window.lucide?.createIcons?.();
+  updateInstallButtons();
 }
 
 /* ── Toast Notifications ──────────────────────────────────────────────────── */
@@ -389,6 +564,8 @@ export function createMovieCard(movie, { isRented = false, progressPercent = 0, 
 
 function wireRowControls() {
   document.querySelectorAll("[data-row-scroll]").forEach((btn) => {
+    if (btn.dataset.scrollBound === "true") return;
+    btn.dataset.scrollBound = "true";
     btn.addEventListener("click", () => {
       const targetId = btn.dataset.rowTarget;
       const row = document.getElementById(targetId);
@@ -402,8 +579,63 @@ function wireRowControls() {
 /* ── Page Controllers ─────────────────────────────────────────────────────── */
 
 async function initHomePage(session) {
+  const landingEl = document.getElementById("home-landing");
+  const dashboardEl = document.getElementById("home-dashboard");
   const movies = await fetchMovies();
-  const rentedIds = session ? await fetchUserRentals(session.user.id) : [];
+
+  if (!session?.user) {
+    if (landingEl) landingEl.hidden = false;
+    if (dashboardEl) dashboardEl.hidden = true;
+
+    // Preview Carousel (shows all featured indie features, documentaries, and Box Office premieres)
+    const previewRow = document.getElementById("row-preview");
+    if (previewRow) {
+      previewRow.innerHTML = "";
+      movies.forEach((movie) => {
+        const card = createMovieCard(movie, {
+          isRented: false,
+          progressPercent: 0,
+          session: null,
+        });
+        card.addEventListener(
+          "click",
+          (e) => {
+            e.stopImmediatePropagation();
+            if (movie.isBoxOffice) {
+              openRentalModal(movie, null);
+            } else {
+              openTrailerModal(movie);
+            }
+          },
+          true
+        );
+        previewRow.appendChild(card);
+      });
+    }
+
+    const emailForm = document.getElementById("landing-email-form");
+    const emailInput = document.getElementById("landing-email-input");
+    if (emailForm && emailForm.dataset.bound !== "true") {
+      emailForm.dataset.bound = "true";
+      emailForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const email = (emailInput?.value || "").trim();
+        const target = new URLSearchParams({ mode: "signup" });
+        if (email) target.set("email", email);
+        window.location.href = `${appPath("auth/")}?${target.toString()}`;
+      });
+    }
+
+    wireRowControls();
+    window.lucide?.createIcons?.();
+    return;
+  }
+
+  // Authenticated: reveal full Home Dashboard
+  if (landingEl) landingEl.hidden = true;
+  if (dashboardEl) dashboardEl.hidden = false;
+
+  const rentedIds = await fetchUserRentals(session.user.id);
   const progressMap = getPlaybackProgressMap();
 
   const featured = movies.find((m) => m.isFeatured) || movies[0];
@@ -437,11 +669,11 @@ async function initHomePage(session) {
     `;
   }
   if (heroRentBtn) {
-    heroRentBtn.innerHTML = isFeaturedRented
+    heroRentBtn.innerHTML = isFeaturedRented || !featured.isBoxOffice
       ? `<i data-lucide="play"></i><span>Watch Now</span>`
       : `<i data-lucide="ticket"></i><span>Rent for $${featured.price.toFixed(2)}</span>`;
 
-    heroRentBtn.addEventListener("click", () => {
+    heroRentBtn.onclick = () => {
       if (isFeaturedRented || !featured.isBoxOffice) {
         window.location.href = `${appPath("watch/")}?id=${encodeURIComponent(featured.id)}`;
       } else {
@@ -449,20 +681,22 @@ async function initHomePage(session) {
           window.location.href = `${appPath("watch/")}?id=${encodeURIComponent(featured.id)}`;
         });
       }
-    });
+    };
   }
-  heroTrailerBtn?.addEventListener("click", () => openTrailerModal(featured));
+  if (heroTrailerBtn) {
+    heroTrailerBtn.onclick = () => openTrailerModal(featured);
+  }
 
-  // Populate Box Office Row
-  const boxOfficeRow = document.getElementById("row-box-office");
-  if (boxOfficeRow) {
-    boxOfficeRow.innerHTML = "";
+  // Row 1: Included with Plus
+  const includedRow = document.getElementById("row-included");
+  if (includedRow) {
+    includedRow.innerHTML = "";
     movies
-      .filter((m) => m.isBoxOffice)
+      .filter((m) => !m.isBoxOffice)
       .forEach((movie) => {
-        boxOfficeRow.appendChild(
+        includedRow.appendChild(
           createMovieCard(movie, {
-            isRented: rentedIds.includes(movie.id),
+            isRented: false,
             progressPercent: progressMap[movie.id]?.percent || 0,
             session,
           })
@@ -470,7 +704,7 @@ async function initHomePage(session) {
       });
   }
 
-  // Populate Curated Indie Selection Row
+  // Row 2: Curated Indie Selection
   const indieRow = document.getElementById("row-indie");
   if (indieRow) {
     indieRow.innerHTML = "";
@@ -487,6 +721,23 @@ async function initHomePage(session) {
         })
       );
     });
+  }
+
+  // Row 3: Box Office Premieres
+  const boxOfficeRow = document.getElementById("row-box-office");
+  if (boxOfficeRow) {
+    boxOfficeRow.innerHTML = "";
+    movies
+      .filter((m) => m.isBoxOffice)
+      .forEach((movie) => {
+        boxOfficeRow.appendChild(
+          createMovieCard(movie, {
+            isRented: rentedIds.includes(movie.id),
+            progressPercent: progressMap[movie.id]?.percent || 0,
+            session,
+          })
+        );
+      });
   }
 
   wireRowControls();
@@ -693,10 +944,19 @@ function escapeHtml(value) {
 
 async function bootstrap() {
   const page = document.body.dataset.page || "home";
+  initPWASetup();
   renderNavbar(page);
   renderFooter();
 
   const session = await bindNavbarSessionSync();
+  renderMobileBottomNav(page, session);
+
+  supabase.auth.onAuthStateChange((event, nextSession) => {
+    renderMobileBottomNav(page, nextSession);
+    if (page === "home" && event !== "INITIAL_SESSION") {
+      initHomePage(nextSession);
+    }
+  });
 
   if (page === "home") {
     await initHomePage(session);
@@ -708,13 +968,6 @@ async function bootstrap() {
     await initWatchPage({ showToast });
   } else if (page === "auth") {
     await initAuthPage();
-  }
-
-  // Update mobile auth link label if signed in
-  const mobileAuthLink = document.getElementById("mobile-auth-link");
-  if (mobileAuthLink && session?.user) {
-    mobileAuthLink.href = appPath("library/");
-    mobileAuthLink.innerHTML = `<i data-lucide="user-check"></i><span>My Account</span>`;
   }
 
   window.lucide?.createIcons?.();

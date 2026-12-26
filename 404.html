@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Reel Not Found — WatchStream Plus</title>
+    <meta
+      name="description"
+      content="This reel is missing from the WatchStream Plus archive. Return home to continue streaming."
+    />
+    <meta name="theme-color" content="#07080C" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/style.css" />
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    <script type="module" src="/js/ui.js"></script>
+  </head>
+  <body data-page="404">
+    <div id="navbar-host"></div>
+
+    <main class="notfound-main">
+      <section class="notfound-card" aria-labelledby="notfound-title">
+        <div class="notfound-reel" aria-hidden="true">
+          <i data-lucide="film"></i>
+        </div>
+        <span class="notfound-code">404</span>
+        <h1 class="notfound-title" id="notfound-title">Reel Not Found</h1>
+        <p class="notfound-copy">
+          The frame you were looking for isn't in this screening room. It may have moved, expired,
+          or left the projection booth.
+        </p>
+        <div class="notfound-actions">
+          <a href="/" class="btn btn-gold">
+            <i data-lucide="home"></i>
+            <span>Return Home</span>
+          </a>
+          <a href="/box-office/" class="btn btn-glass">
+            <i data-lucide="ticket"></i>
+            <span>Explore Box Office</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <div id="footer-host"></div>
+  </body>
+</html>
