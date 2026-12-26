@@ -11,7 +11,7 @@
  *    periodic batch syncing into js/db.js -> Supabase `watch_logs`
  */
 
-import { APP_CONFIG, resolveMediaUrl, appPath } from "./config.js";
+import { APP_CONFIG, supabase, resolveMediaUrl, appPath } from "./config.js";
 import {
   fetchMovieById,
   createRentalRecord,
@@ -20,11 +20,7 @@ import {
   savePlaybackProgress,
   getPlaybackProgress,
 } from "./db.js";
-import {
-  checkPlaybackGuard,
-  buildAuthRedirectUrl,
-  getActiveSession,
-} from "./guard.js";
+import { checkPlaybackGuard, buildAuthRedirectUrl } from "./guard.js";
 
 /**
  * Format seconds into M:SS or H:MM:SS.
@@ -102,19 +98,61 @@ function createTokenAuthError(message, details = {}) {
 }
 
 /**
- * Request/refresh the Cloudflare Worker signed `ws` cookie for <folder>.
- * Always pulls the current Supabase session so refreshed access tokens are used.
+ * Retrieve a fresh Supabase access token right before authorizing /_token.
+ * Calls supabase.auth.getSession() first, and if missing (or forceRefresh=true)
+ * attempts supabase.auth.refreshSession() once.
  */
-async function requestSignedMediaCookie(folder) {
+async function getFreshAccessToken({ forceRefresh = false } = {}) {
+  if (forceRefresh) {
+    try {
+      const { data: refreshed, error } = await supabase.auth.refreshSession();
+      if (error) {
+        console.warn("[player] Session refresh warning:", error.message);
+      }
+      return refreshed?.session?.access_token || "";
+    } catch (err) {
+      console.warn("[player] Session refresh failed:", err?.message || err);
+      return "";
+    }
+  }
+
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session?.access_token) {
+      return session.access_token;
+    }
+  } catch (err) {
+    console.warn("[player] Session lookup failed:", err?.message || err);
+  }
+
+  try {
+    const { data: refreshed, error } = await supabase.auth.refreshSession();
+    if (error) {
+      console.warn("[player] Session refresh warning:", error.message);
+    }
+    return refreshed?.session?.access_token || "";
+  } catch (err) {
+    console.warn("[player] Session refresh failed:", err?.message || err);
+    return "";
+  }
+}
+
+/**
+ * Request/refresh the Cloudflare Worker signed `ws` cookie for <folder>.
+ * Uses fresh Supabase access tokens and retries once with refreshSession() on 401.
+ */
+async function requestSignedMediaCookie(folder, hasRetried = false) {
   const tokenUrl = `${MEDIA_TOKEN_ENDPOINT}?folder=${encodeURIComponent(folder)}`;
-  const session = await getActiveSession();
-  const accessToken = session?.access_token;
+  const accessToken = await getFreshAccessToken({ forceRefresh: hasRetried });
+
   if (!accessToken) {
     throw createTokenAuthError("Sign in required to authorize stream playback.", {
       folder,
       tokenUrl,
       status: "NO_ACCESS_TOKEN",
-      body: "No active Supabase session access token found.",
+      body: "No active Supabase session access token found after refresh.",
       networkError: "",
     });
   }
@@ -139,6 +177,11 @@ async function requestSignedMediaCookie(folder) {
     });
   }
 
+  // If Worker rejected an expired/rotated JWT with 401, refresh the session once and retry
+  if (response.status === 401 && !hasRetried) {
+    return requestSignedMediaCookie(folder, true);
+  }
+
   if (!response.ok) {
     let bodyText = "";
     try {
@@ -156,11 +199,18 @@ async function requestSignedMediaCookie(folder) {
   }
 }
 
+function clearTokenError() {
+  const gate = document.getElementById("player-gate");
+  if (!gate) return;
+  gate.innerHTML = "";
+  gate.classList.add("hidden");
+}
+
 /**
- * Temporary diagnostic overlay shown inside #player-gate when /_token fails.
- * Uses textContent for every dynamic value so error bodies render safely.
+ * Clean authorization error overlay with optional diagnostic details and Retry button.
+ * Cleared automatically as soon as /_token succeeds.
  */
-function renderTokenDebugError(details = {}) {
+function renderTokenDebugError(details = {}, onRetry = null) {
   const gate = document.getElementById("player-gate");
   if (!gate) return;
 
@@ -197,6 +247,22 @@ function renderTokenDebugError(details = {}) {
   addRow("Response Body", String(details.body ?? "(empty)"), true);
 
   gate.appendChild(box);
+
+  if (typeof onRetry === "function") {
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
+    const retryBtn = document.createElement("button");
+    retryBtn.type = "button";
+    retryBtn.className = "btn btn-gold btn-sm";
+    retryBtn.textContent = "Retry Playback";
+    retryBtn.addEventListener("click", () => {
+      retryBtn.disabled = true;
+      retryBtn.textContent = "Retrying…";
+      onRetry();
+    });
+    actions.appendChild(retryBtn);
+    gate.appendChild(actions);
+  }
 }
 
 function startTokenRefresh(folder) {
@@ -372,6 +438,7 @@ async function attachSource(videoEl, rawUrl, { qualitySelect, showToast } = {}) 
   if (folder) {
     try {
       await requestSignedMediaCookie(folder);
+      clearTokenError();
       startTokenRefresh(folder);
     } catch (err) {
       const details = err?.tokenDetails || {
@@ -381,10 +448,14 @@ async function attachSource(videoEl, rawUrl, { qualitySelect, showToast } = {}) 
         networkError: err?.message || "",
       };
       console.warn("[player] Stream token request failed:", details);
-      renderTokenDebugError(details);
+      renderTokenDebugError(details, () => {
+        attachSource(videoEl, rawUrl, { qualitySelect, showToast });
+      });
       showToast?.("Unable to authorize stream playback. Please try again.", "error");
       return null;
     }
+  } else {
+    clearTokenError();
   }
 
   // Prefer hls.js when MSE is supported so adaptive ABR & manual quality switching work consistently
