@@ -79,6 +79,32 @@ export async function signUpWithEmail(fullName, email, password) {
 }
 
 /**
+ * Sign in or sign up with Google via Supabase OAuth.
+ * Redirects to window.location.origin while preserving any selected plan in sessionStorage.
+ */
+export async function signInWithGoogle() {
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: window.location.origin,
+    },
+  });
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Send a password reset email via Supabase Auth.
+ */
+export async function requestPasswordReset(email) {
+  const { data, error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${window.location.origin}${appPath("auth/")}`,
+  });
+  if (error) throw error;
+  return data;
+}
+
+/**
  * Sign out and return the visitor to the home page.
  */
 export async function signOutUser() {
@@ -274,6 +300,114 @@ export async function initAuthPage() {
     if (signinEmailInput) signinEmailInput.value = prefillEmail;
   }
 
+  // Continue with Google OAuth (preserves selected plan in sessionStorage)
+  const googleBtn = document.getElementById("google-oauth-btn");
+  googleBtn?.addEventListener("click", async () => {
+    clearMessage();
+    if (activeSelection && isValidPlanId(activeSelection.plan)) {
+      saveSelectedPlan(activeSelection.plan, activeSelection.tier);
+    }
+
+    const originalMarkup = googleBtn.innerHTML;
+    googleBtn.disabled = true;
+    googleBtn.textContent = "Redirecting to Google…";
+
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      googleBtn.disabled = false;
+      googleBtn.innerHTML = originalMarkup;
+      showMessage(err.message || "Could not start Google sign-in. Please try again.", "error");
+    }
+  });
+
+  // Show / Hide password eye toggles
+  document.querySelectorAll("[data-toggle-password]").forEach((toggleBtn) => {
+    toggleBtn.addEventListener("click", () => {
+      const targetId = toggleBtn.dataset.togglePassword;
+      const input = targetId ? document.getElementById(targetId) : null;
+      if (!input) return;
+
+      const reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      toggleBtn.setAttribute("aria-pressed", String(reveal));
+      toggleBtn.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+      toggleBtn.innerHTML = `<i data-lucide="${reveal ? "eye-off" : "eye"}"></i>`;
+      window.lucide?.createIcons?.();
+    });
+  });
+
+  // Forgot password reset email
+  const forgotBtn = document.getElementById("forgot-password-btn");
+  forgotBtn?.addEventListener("click", async () => {
+    clearMessage();
+    const emailInput = document.getElementById("signin-email");
+    const email = emailInput?.value.trim() || "";
+
+    if (!email) {
+      showMessage("Enter your email address above, then click Forgot password?.", "error");
+      emailInput?.focus();
+      return;
+    }
+
+    forgotBtn.disabled = true;
+    forgotBtn.textContent = "Sending…";
+
+    try {
+      await requestPasswordReset(email);
+      showMessage(
+        "If an account exists for that email, we've sent a password reset link.",
+        "success"
+      );
+    } catch (err) {
+      showMessage(
+        err.message || "Could not send a password reset email right now.",
+        "error"
+      );
+    } finally {
+      forgotBtn.disabled = false;
+      forgotBtn.textContent = "Forgot password?";
+    }
+  });
+
+  // Inline password match validation for Sign Up
+  const signupPasswordInput = document.getElementById("signup-password");
+  const signupConfirmInput = document.getElementById("signup-password-confirm");
+  const matchHint = document.getElementById("signup-match-hint");
+
+  function updatePasswordMatchHint() {
+    if (!matchHint || !signupPasswordInput || !signupConfirmInput) return true;
+    const pw = signupPasswordInput.value;
+    const confirm = signupConfirmInput.value;
+
+    if (!confirm) {
+      matchHint.hidden = true;
+      matchHint.textContent = "";
+      matchHint.className = "form-hint";
+      signupConfirmInput.setAttribute("aria-invalid", "false");
+      return false;
+    }
+
+    if (pw === confirm) {
+      matchHint.hidden = false;
+      matchHint.textContent = "Passwords match.";
+      matchHint.className = "form-hint match";
+      signupConfirmInput.setAttribute("aria-invalid", "false");
+      return true;
+    }
+
+    matchHint.hidden = false;
+    matchHint.textContent = "Passwords do not match.";
+    matchHint.className = "form-hint mismatch";
+    signupConfirmInput.setAttribute("aria-invalid", "true");
+    return false;
+  }
+
+  signupPasswordInput?.addEventListener("input", () => {
+    if (signupConfirmInput?.value) updatePasswordMatchHint();
+  });
+  signupConfirmInput?.addEventListener("input", updatePasswordMatchHint);
+
   signinForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearMessage();
@@ -304,10 +438,19 @@ export async function initAuthPage() {
     const fullName = document.getElementById("signup-name").value;
     const email = document.getElementById("signup-email").value;
     const password = document.getElementById("signup-password").value;
+    const confirmPassword = document.getElementById("signup-password-confirm")?.value ?? "";
     const submitBtn = signupForm.querySelector('button[type="submit"]');
 
     if (password.length < 6) {
       showMessage("Password must be at least 6 characters long.", "error");
+      signupPasswordInput?.focus();
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      updatePasswordMatchHint();
+      showMessage("Passwords do not match. Please re-enter them.", "error");
+      signupConfirmInput?.focus();
       return;
     }
 
