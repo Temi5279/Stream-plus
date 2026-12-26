@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Search — WatchStream Plus</title>
+    <meta
+      name="description"
+      content="Search and filter curated films included with WatchStream Plus and exclusive Box Office premieres by genre or access tier."
+    />
+    <meta name="theme-color" content="#07080C" />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/style.css?v=16" />
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    <script type="module" src="../js/ui.js?v=20"></script>
+  </head>
+  <body data-page="search" class="auth-loading">
+    <div id="navbar-host"></div>
+
+    <main>
+      <header class="page-header">
+        <span class="page-kicker blue">Discover Cinema</span>
+        <h1 class="page-title">Search Catalog</h1>
+        <p class="page-subtitle">
+          Find films by title, director, or genre—and filter instantly between titles included with
+          Plus and Box Office premieres.
+        </p>
+      </header>
+
+      <div class="content-shell">
+        <section class="search-controls" aria-label="Search and filter catalog">
+          <div class="search-glass search-glass-lg">
+            <i data-lucide="search"></i>
+            <input
+              type="search"
+              id="catalog-search"
+              placeholder="Search titles, directors, genres…"
+              aria-label="Search WatchStream Plus catalog"
+              autocomplete="off"
+            />
+            <button
+              type="button"
+              class="search-clear-btn"
+              id="search-clear-btn"
+              aria-label="Clear search query"
+              hidden
+            >
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+
+          <div class="search-filter-row">
+            <div class="filter-pills" role="group" aria-label="Filter by membership access">
+              <button type="button" class="filter-pill active" data-access-filter="all">
+                All
+              </button>
+              <button type="button" class="filter-pill blue" data-access-filter="included">
+                Included with Plus
+              </button>
+              <button type="button" class="filter-pill" data-access-filter="box-office">
+                Box Office
+              </button>
+            </div>
+          </div>
+
+          <div class="search-filter-row">
+            <div
+              class="filter-pills genre-pills"
+              id="search-genre-pills"
+              role="group"
+              aria-label="Filter by genre"
+            >
+              <button type="button" class="filter-pill genre-pill active" data-search-genre="all">
+                All Genres
+              </button>
+            </div>
+          </div>
+
+          <div class="search-meta-bar">
+            <p class="search-result-count" id="search-result-count" aria-live="polite">
+              Loading catalog…
+            </p>
+            <button type="button" class="search-reset-btn" id="search-reset-btn" hidden>
+              Clear filters
+            </button>
+          </div>
+        </section>
+
+        <section aria-label="Search results">
+          <div class="movie-grid" id="search-grid"></div>
+        </section>
+      </div>
+    </main>
+
+    <div id="footer-host"></div>
+  </body>
+</html>

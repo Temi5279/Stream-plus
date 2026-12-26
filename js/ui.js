@@ -18,14 +18,20 @@ import {
   fetchWatchHistory,
   getPlaybackProgressMap,
 } from "./db.js";
-import { bindNavbarSessionSync, initAuthPage, signOutUser } from "./auth.js?v=2";
+import {
+  bindNavbarSessionSync,
+  initAuthPage,
+  signOutUser,
+  getUserDisplayName,
+  getUserInitials,
+} from "./auth.js?v=3";
 import {
   getActiveSession,
   requireAuth,
   redirectToLanding,
   buildAuthRedirectUrl,
 } from "./guard.js";
-import { initWatchPage } from "./player.js?v=10";
+import { initWatchPage } from "./player.js?v=11";
 import {
   initAnalytics,
   getAnalyticsConsent,
@@ -195,7 +201,7 @@ function initOfflineIndicator() {
 
 /* ── Shared Chrome: Navbar, Mobile Bottom Bar & Footer ────────────────────── */
 
-const PROTECTED_PAGES = new Set(["boxoffice", "library", "watch"]);
+const PROTECTED_PAGES = new Set(["boxoffice", "library", "search", "account", "watch"]);
 
 function ensureAuthLoader() {
   let loader = document.getElementById("auth-gate-loader");
@@ -234,7 +240,7 @@ export function renderNavbar(activePage = "home") {
   const linkClass = (page) => `nav-link${activePage === page ? " active" : ""}`;
 
   host.innerHTML = `
-    <div class="navbar-wrap">
+    <div class="navbar-wrap" id="navbar-wrap">
       <nav class="navbar" id="main-navbar" aria-label="Primary Navigation">
         <a href="${appPath("")}" class="brand" id="nav-brand">
           <span class="brand-mark" aria-hidden="true">
@@ -248,6 +254,10 @@ export function renderNavbar(activePage = "home") {
           <a href="${appPath("")}" class="${linkClass("home")}" id="nav-link-home">
             <i data-lucide="sparkles"></i>
             <span>Home</span>
+          </a>
+          <a href="${appPath("search/")}" class="${linkClass("search")}" id="nav-link-search">
+            <i data-lucide="search"></i>
+            <span>Search</span>
           </a>
           <a href="${appPath("box-office/")}" class="${linkClass("boxoffice")}" id="nav-link-boxoffice">
             <i data-lucide="ticket"></i>
@@ -285,9 +295,14 @@ export function renderNavbar(activePage = "home") {
 
   window.lucide?.createIcons?.();
 
-  // Frosted scroll state
+  // Frosted scroll state (also drives mobile top backdrop fade)
   const nav = document.getElementById("main-navbar");
-  const onScroll = () => nav?.classList.toggle("scrolled", window.scrollY > 24);
+  const navWrap = document.getElementById("navbar-wrap");
+  const onScroll = () => {
+    const isScrolled = window.scrollY > 18;
+    nav?.classList.toggle("scrolled", isScrolled);
+    navWrap?.classList.toggle("scrolled", isScrolled);
+  };
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
@@ -318,24 +333,24 @@ export function renderMobileBottomNav(activePage = "home", session = null) {
   }
 
   const tabClass = (page) => `mobile-tab${activePage === page ? " active" : ""}`;
-  const accountActive = activePage === "auth";
+  const accountActive = activePage === "account" || activePage === "auth";
 
   nav.innerHTML = `
     <a href="${appPath("")}" class="${tabClass("home")}" id="mobile-tab-home">
       <i data-lucide="home"></i>
       <span>Home</span>
     </a>
-    <a href="${appPath("box-office/")}" class="${tabClass("boxoffice")}" id="mobile-tab-boxoffice">
-      <i data-lucide="ticket"></i>
-      <span>Box Office</span>
+    <a href="${appPath("search/")}" class="${tabClass("search")}" id="mobile-tab-search">
+      <i data-lucide="search"></i>
+      <span>Search</span>
     </a>
     <a href="${appPath("library/")}" class="${tabClass("library")}" id="mobile-tab-library">
       <i data-lucide="bookmark"></i>
       <span>Library</span>
     </a>
-    <a href="${appPath("library/")}" class="${accountActive ? "mobile-tab active" : "mobile-tab"}" id="mobile-tab-account">
+    <a href="${appPath("account/")}" class="${accountActive ? "mobile-tab active" : "mobile-tab"}" id="mobile-tab-account">
       <i data-lucide="user-check"></i>
-      <span>Profile</span>
+      <span>Account</span>
     </a>
   `;
 
@@ -358,9 +373,10 @@ export function renderFooter() {
           <div class="footer-links">
             <div class="footer-app-links">
               <a href="${appPath("")}">Home</a>
+              <a href="${appPath("search/")}">Search</a>
               <a href="${appPath("box-office/")}">Box Office</a>
               <a href="${appPath("library/")}">My Library</a>
-              <a href="${appPath("auth/")}">Account</a>
+              <a href="${appPath("account/")}">Account</a>
             </div>
             <button type="button" class="footer-install-btn" id="footer-install-btn" hidden>
               <i data-lucide="download"></i>
@@ -1052,6 +1068,324 @@ async function initLibraryPage() {
   window.lucide?.createIcons?.();
 }
 
+async function initSearchPage(session) {
+  const grid = document.getElementById("search-grid");
+  const searchInput = document.getElementById("catalog-search");
+  const clearBtn = document.getElementById("search-clear-btn");
+  const resetBtn = document.getElementById("search-reset-btn");
+  const countEl = document.getElementById("search-result-count");
+  const genreContainer = document.getElementById("search-genre-pills");
+  const accessButtons = Array.from(document.querySelectorAll("[data-access-filter]"));
+
+  const [movies, rentedIds] = await Promise.all([
+    fetchMovies(),
+    session?.user ? fetchUserRentals(session.user.id) : Promise.resolve([]),
+  ]);
+  const progressMap = getPlaybackProgressMap();
+
+  const genres = Array.from(
+    new Set(
+      movies
+        .map((m) => String(m.genre || "").trim())
+        .filter(Boolean)
+    )
+  ).sort((a, b) => a.localeCompare(b));
+
+  let activeAccess = "all";
+  let activeGenre = "all";
+
+  if (genreContainer) {
+    genreContainer.innerHTML = [
+      `<button type="button" class="filter-pill genre-pill active" data-search-genre="all">All Genres</button>`,
+      ...genres.map(
+        (genre) =>
+          `<button type="button" class="filter-pill genre-pill" data-search-genre="${escapeHtml(genre.toLowerCase())}">${escapeHtml(genre)}</button>`
+      ),
+    ].join("");
+  }
+
+  const getGenreButtons = () =>
+    Array.from(genreContainer?.querySelectorAll("[data-search-genre]") || []);
+
+  function syncResetState(query) {
+    const hasFilter = Boolean(query) || activeAccess !== "all" || activeGenre !== "all";
+    if (clearBtn) clearBtn.hidden = !query;
+    if (resetBtn) resetBtn.hidden = !hasFilter;
+  }
+
+  function renderResults() {
+    if (!grid) return;
+    const rawQuery = (searchInput?.value || "").trim();
+    const q = rawQuery.toLowerCase();
+    syncResetState(rawQuery);
+
+    const filtered = movies.filter((m) => {
+      const matchesAccess =
+        activeAccess === "all" ||
+        (activeAccess === "included" && !m.isBoxOffice) ||
+        (activeAccess === "box-office" && Boolean(m.isBoxOffice));
+      const matchesGenre =
+        activeGenre === "all" || String(m.genre || "").toLowerCase() === activeGenre;
+      const castText = Array.isArray(m.cast) ? m.cast.join(" ") : String(m.cast || "");
+      const matchesQuery =
+        !q ||
+        String(m.title || "").toLowerCase().includes(q) ||
+        String(m.director || "").toLowerCase().includes(q) ||
+        String(m.genre || "").toLowerCase().includes(q) ||
+        String(m.synopsis || "").toLowerCase().includes(q) ||
+        castText.toLowerCase().includes(q);
+      return matchesAccess && matchesGenre && matchesQuery;
+    });
+
+    if (countEl) {
+      countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "title" : "titles"} found`;
+    }
+
+    grid.innerHTML = "";
+    if (!filtered.length) {
+      grid.innerHTML = `
+        <div class="empty-state grid-span-all">
+          <div class="empty-icon"><i data-lucide="search-x"></i></div>
+          <h3>No titles match your search</h3>
+          <p>Try a different title, switch between Included with Plus and Box Office, or clear your filters.</p>
+          <button type="button" class="btn btn-glass btn-sm" id="search-empty-reset">
+            <i data-lucide="rotate-ccw"></i>
+            <span>Clear Filters</span>
+          </button>
+        </div>
+      `;
+      document.getElementById("search-empty-reset")?.addEventListener("click", resetFilters);
+    } else {
+      filtered.forEach((movie) => {
+        grid.appendChild(
+          createMovieCard(movie, {
+            isRented: rentedIds.includes(movie.id),
+            progressPercent: progressMap[movie.id]?.percent || 0,
+            session,
+          })
+        );
+      });
+    }
+    window.lucide?.createIcons?.();
+  }
+
+  function resetFilters() {
+    if (searchInput) searchInput.value = "";
+    activeAccess = "all";
+    activeGenre = "all";
+    accessButtons.forEach((btn) =>
+      btn.classList.toggle("active", btn.dataset.accessFilter === "all")
+    );
+    getGenreButtons().forEach((btn) =>
+      btn.classList.toggle("active", btn.dataset.searchGenre === "all")
+    );
+    renderResults();
+  }
+
+  accessButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeAccess = btn.dataset.accessFilter || "all";
+      accessButtons.forEach((b) => b.classList.toggle("active", b === btn));
+      renderResults();
+    });
+  });
+
+  genreContainer?.addEventListener("click", (e) => {
+    const btn = e.target.closest?.("[data-search-genre]");
+    if (!btn) return;
+    activeGenre = btn.dataset.searchGenre || "all";
+    getGenreButtons().forEach((b) => b.classList.toggle("active", b === btn));
+    renderResults();
+  });
+
+  searchInput?.addEventListener("input", renderResults);
+  clearBtn?.addEventListener("click", () => {
+    if (searchInput) {
+      searchInput.value = "";
+      searchInput.focus();
+    }
+    renderResults();
+  });
+  resetBtn?.addEventListener("click", resetFilters);
+
+  const initialQuery = new URLSearchParams(window.location.search).get("q");
+  if (initialQuery && searchInput) searchInput.value = initialQuery;
+
+  renderResults();
+}
+
+function clearLocalAccountStorage() {
+  [
+    "ws_plus_demo_rentals",
+    "ws_plus_watch_progress",
+    "ws_plus_watch_history",
+    "ws_plus_telemetry_queue",
+    "ws_plus_selected_plan",
+  ].forEach((key) => {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Ignore storage access restrictions
+    }
+  });
+}
+
+function openDeleteAccountModal(session) {
+  const backdrop = ensureModalHost();
+  const email = escapeHtml(session?.user?.email || "your account");
+
+  backdrop.innerHTML = `
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="modal-body">
+        <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close confirmation dialog">
+          <i data-lucide="x"></i>
+        </button>
+        <span class="danger-kicker">Permanent Action</span>
+        <h2 id="delete-modal-title">Delete your account?</h2>
+        <p>
+          This will permanently remove profile data, rentals, and watch history associated with
+          <strong>${email}</strong>. Type <strong>DELETE</strong> below to confirm.
+        </p>
+
+        <div class="delete-confirm-group">
+          <label for="delete-confirm-input" class="form-label">Confirmation</label>
+          <input
+            type="text"
+            id="delete-confirm-input"
+            class="form-input delete-confirm-input"
+            placeholder="Type DELETE to confirm"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+
+        <p class="modal-inline-error" id="delete-account-error" role="alert" hidden></p>
+
+        <div class="modal-actions delete-modal-actions">
+          <button
+            type="button"
+            class="btn danger-btn btn-block"
+            id="confirm-delete-account-btn"
+            disabled
+          >
+            <i data-lucide="trash-2"></i>
+            <span>Permanently Delete Account</span>
+          </button>
+          <button type="button" class="btn btn-glass btn-block" id="modal-cancel-btn">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  backdrop.classList.add("open");
+  window.lucide?.createIcons?.();
+
+  const inputEl = document.getElementById("delete-confirm-input");
+  const confirmBtn = document.getElementById("confirm-delete-account-btn");
+  const errorEl = document.getElementById("delete-account-error");
+
+  document.getElementById("modal-close-btn")?.addEventListener("click", closeModal);
+  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+
+  inputEl?.focus();
+  inputEl?.addEventListener("input", () => {
+    const confirmed = inputEl.value.trim() === "DELETE";
+    if (confirmBtn) confirmBtn.disabled = !confirmed;
+    if (errorEl) {
+      errorEl.hidden = true;
+      errorEl.textContent = "";
+    }
+  });
+
+  confirmBtn?.addEventListener("click", async () => {
+    if (!inputEl || inputEl.value.trim() !== "DELETE") return;
+
+    confirmBtn.disabled = true;
+    if (errorEl) {
+      errorEl.hidden = true;
+      errorEl.textContent = "";
+    }
+    confirmBtn.innerHTML = `<span>Deleting account…</span>`;
+
+    try {
+      const { error } = await supabase.rpc("delete_user_account");
+      if (error) {
+        const isMissingRpc =
+          error.code === "PGRST202" ||
+          error.status === 404 ||
+          /delete_user_account/i.test(error.message || "");
+        const message = isMissingRpc
+          ? "Account deletion is not yet enabled on the server (missing delete_user_account RPC function). Contact privacy@plus.watchstream.app to complete deletion."
+          : error.message || "Could not delete your account right now. Please try again.";
+        throw new Error(message);
+      }
+
+      clearLocalAccountStorage();
+      await supabase.auth.signOut().catch(() => {});
+      closeModal();
+      window.location.href = appPath("");
+    } catch (err) {
+      confirmBtn.disabled = false;
+      confirmBtn.innerHTML = `<i data-lucide="trash-2"></i><span>Permanently Delete Account</span>`;
+      window.lucide?.createIcons?.();
+      if (errorEl) {
+        errorEl.textContent =
+          err?.message || "Could not delete your account. Please try again.";
+        errorEl.hidden = false;
+      }
+    }
+  });
+}
+
+async function initAccountPage() {
+  const session = await requireAuth();
+  if (!session) return;
+
+  const user = session.user;
+  const avatarEl = document.getElementById("account-avatar");
+  const nameEl = document.getElementById("account-name");
+  const emailEl = document.getElementById("account-email");
+  const metaEl = document.getElementById("account-meta");
+  const rentalsEl = document.getElementById("account-rentals-count");
+
+  if (avatarEl) avatarEl.textContent = getUserInitials(user);
+  if (nameEl) nameEl.textContent = getUserDisplayName(user);
+  if (emailEl) emailEl.textContent = user.email || "";
+
+  if (metaEl) {
+    const provider = user.app_metadata?.provider;
+    const created = user.created_at ? new Date(user.created_at) : null;
+    const parts = [];
+    if (provider && provider !== "email") {
+      parts.push(`Signed in via ${provider.charAt(0).toUpperCase()}${provider.slice(1)}`);
+    } else {
+      parts.push("Email account");
+    }
+    if (created && !Number.isNaN(created.getTime())) {
+      parts.push(
+        `Member since ${created.toLocaleDateString(undefined, { month: "short", year: "numeric" })}`
+      );
+    }
+    metaEl.textContent = parts.join(" · ");
+  }
+
+  try {
+    const rentedIds = await fetchUserRentals(user.id);
+    if (rentalsEl) rentalsEl.textContent = String(rentedIds.length);
+  } catch {
+    if (rentalsEl) rentalsEl.textContent = "0";
+  }
+
+  document.getElementById("account-signout-btn")?.addEventListener("click", signOutUser);
+  document.getElementById("account-delete-btn")?.addEventListener("click", () => {
+    openDeleteAccountModal(session);
+  });
+
+  window.lucide?.createIcons?.();
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => {
     const map = {
@@ -1168,10 +1502,14 @@ async function bootstrap() {
 
   if (page === "home") {
     await initHomePage(session);
+  } else if (page === "search") {
+    await initSearchPage(session);
   } else if (page === "boxoffice") {
     await initBoxOfficePage(session);
   } else if (page === "library") {
     await initLibraryPage();
+  } else if (page === "account") {
+    await initAccountPage();
   } else if (page === "watch") {
     await initWatchPage({ showToast });
   } else if (page === "auth") {

@@ -242,6 +242,10 @@ export function renderNavbarAuthSlot(session) {
           <div class="dropdown-name">${name}</div>
           <div class="dropdown-email">${email}</div>
         </div>
+        <a href="${appPath("account/")}" class="dropdown-item" role="menuitem">
+          <i data-lucide="user"></i>
+          <span>Account</span>
+        </a>
         <a href="${appPath("library/")}" class="dropdown-item" role="menuitem">
           <i data-lucide="bookmark"></i>
           <span>My Library</span>

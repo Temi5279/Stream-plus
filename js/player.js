@@ -655,13 +655,89 @@ export async function initWatchPage({ showToast }) {
     }
   });
 
-  fsBtn?.addEventListener("click", () => {
-    if (!document.fullscreenElement) {
-      shell.requestFullscreen?.();
-    } else {
-      document.exitFullscreen?.();
+  const castBtn = document.getElementById("ctrl-cast");
+
+  function setFullscreenIcon(isFullscreen) {
+    if (!fsBtn) return;
+    fsBtn.innerHTML = `<i data-lucide="${isFullscreen ? "minimize" : "maximize"}"></i>`;
+    fsBtn.setAttribute("aria-label", isFullscreen ? "Exit fullscreen" : "Enter fullscreen");
+    window.lucide?.createIcons?.();
+  }
+
+  function handleFullscreenChange() {
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    setFullscreenIcon(isFs);
+    if (!isFs) {
+      try {
+        screen.orientation?.unlock?.();
+      } catch {
+        // Ignore browsers that do not support orientation unlock
+      }
+    }
+  }
+
+  document.addEventListener("fullscreenchange", handleFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+
+  fsBtn?.addEventListener("click", async () => {
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    try {
+      if (!isFs) {
+        if (typeof shell.requestFullscreen === "function") {
+          await shell.requestFullscreen();
+        } else if (typeof shell.webkitRequestFullscreen === "function") {
+          shell.webkitRequestFullscreen();
+        } else if (typeof video.webkitEnterFullscreen === "function") {
+          video.webkitEnterFullscreen();
+          return;
+        }
+        try {
+          await screen.orientation?.lock?.("landscape");
+        } catch {
+          // Desktop and iOS browsers may reject orientation lock; fail gracefully
+        }
+      } else if (typeof document.exitFullscreen === "function") {
+        await document.exitFullscreen();
+      } else if (typeof document.webkitExitFullscreen === "function") {
+        document.webkitExitFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen request errors
     }
   });
+
+  if (castBtn) {
+    const remote = video.remote;
+    if (remote && typeof remote.prompt === "function") {
+      castBtn.disabled = false;
+      castBtn.classList.remove("is-unsupported");
+      castBtn.title = "Cast to TV";
+      castBtn.setAttribute("aria-label", "Cast to TV");
+
+      if (typeof remote.watchAvailability === "function") {
+        remote
+          .watchAvailability((available) => {
+            castBtn.classList.toggle("is-available", Boolean(available));
+          })
+          .catch(() => {
+            // Remote availability monitoring may be restricted in some browsers
+          });
+      }
+
+      castBtn.addEventListener("click", async () => {
+        try {
+          await remote.prompt();
+        } catch {
+          // User dismissed picker or no cast receiver found
+        }
+      });
+    } else {
+      castBtn.disabled = true;
+      castBtn.classList.add("is-unsupported");
+      castBtn.title = "Open in Chrome to cast to TV";
+      castBtn.setAttribute("aria-label", "Open in Chrome to cast to TV");
+    }
+  }
 
   scrubber?.addEventListener("input", (e) => {
     if (!video.duration) return;

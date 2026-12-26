@@ -11,6 +11,8 @@ const HOST = "0.0.0.0";
 
 const pageRoutes = [
   "auth",
+  "search",
+  "account",
   "box-office",
   "library",
   "watch",
@@ -36,7 +38,7 @@ app.use((req, res, next) => {
     return res.redirect(302, "/");
   }
   if (seg === "profile") {
-    return res.redirect(302, "/library/");
+    return res.redirect(302, "/account/");
   }
   next();
 });

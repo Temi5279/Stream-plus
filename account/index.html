@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Account — WatchStream Plus</title>
+    <meta
+      name="description"
+      content="Manage your WatchStream Plus account, active membership status, quick links, and privacy controls."
+    />
+    <meta name="theme-color" content="#07080C" />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/style.css?v=16" />
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    <script type="module" src="../js/ui.js?v=20"></script>
+  </head>
+  <body data-page="account" class="auth-loading">
+    <div id="navbar-host"></div>
+
+    <main>
+      <header class="page-header">
+        <span class="page-kicker blue">Member Profile</span>
+        <h1 class="page-title">Account</h1>
+        <p class="page-subtitle">
+          Review your profile details, active WatchStream Plus membership, and privacy controls.
+        </p>
+      </header>
+
+      <div class="content-shell">
+        <div class="account-grid">
+          <!-- Profile & Membership Card -->
+          <section class="account-card" aria-labelledby="heading-account-profile">
+            <h2 class="sr-only" id="heading-account-profile">Profile and Membership</h2>
+            <div class="account-identity">
+              <div class="account-avatar-lg" id="account-avatar" aria-hidden="true">WS</div>
+              <div class="account-identity-copy">
+                <div class="account-name" id="account-name">Member</div>
+                <div class="account-email" id="account-email">Loading…</div>
+                <div class="account-meta-line" id="account-meta"></div>
+              </div>
+            </div>
+
+            <div class="account-membership-box">
+              <div class="account-membership-info">
+                <span class="account-membership-label">Membership Status</span>
+                <strong class="account-membership-title">Active Member</strong>
+              </div>
+              <span class="account-status-badge">
+                <i data-lucide="sparkles"></i>
+                <span>Included with Plus</span>
+              </span>
+            </div>
+
+            <div class="account-summary-row">
+              <div class="account-summary-item">
+                <span class="account-summary-label">Active Rentals</span>
+                <strong class="account-summary-value" id="account-rentals-count">0</strong>
+              </div>
+              <div class="account-summary-item">
+                <span class="account-summary-label">Ad-Free Playback</span>
+                <strong class="account-summary-value">Enabled</strong>
+              </div>
+            </div>
+          </section>
+
+          <!-- Quick Links & Session Card -->
+          <section class="account-card" aria-labelledby="heading-account-links">
+            <h2 class="account-card-title" id="heading-account-links">Quick Actions</h2>
+            <div class="account-actions-list">
+              <a href="../library/" class="account-action-link">
+                <span class="account-action-icon">
+                  <i data-lucide="bookmark"></i>
+                </span>
+                <span class="account-action-copy">
+                  <strong>My Library</strong>
+                  <span>Rentals and resume watch history</span>
+                </span>
+                <i data-lucide="chevron-right" class="account-action-arrow"></i>
+              </a>
+              <a href="../search/" class="account-action-link">
+                <span class="account-action-icon">
+                  <i data-lucide="search"></i>
+                </span>
+                <span class="account-action-copy">
+                  <strong>Search Catalog</strong>
+                  <span>Filter by Included with Plus or genre</span>
+                </span>
+                <i data-lucide="chevron-right" class="account-action-arrow"></i>
+              </a>
+              <a href="../box-office/" class="account-action-link">
+                <span class="account-action-icon gold">
+                  <i data-lucide="ticket"></i>
+                </span>
+                <span class="account-action-copy">
+                  <strong>Box Office Premieres</strong>
+                  <span>Browse 48-hour 4K indie rentals</span>
+                </span>
+                <i data-lucide="chevron-right" class="account-action-arrow"></i>
+              </a>
+            </div>
+
+            <div class="account-signout-row">
+              <button type="button" class="btn btn-glass btn-block" id="account-signout-btn">
+                <i data-lucide="log-out"></i>
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Danger Zone Card -->
+          <section
+            class="account-card danger-zone-card"
+            aria-labelledby="heading-danger-zone"
+          >
+            <div class="danger-zone-copy">
+              <span class="danger-kicker">Danger Zone</span>
+              <h2 class="account-card-title" id="heading-danger-zone">Delete Account</h2>
+              <p>
+                Permanently delete your WatchStream Plus profile, rentals, and watch history. This
+                action cannot be undone.
+              </p>
+            </div>
+            <button type="button" class="btn danger-btn" id="account-delete-btn">
+              <i data-lucide="trash-2"></i>
+              <span>Delete Account</span>
+            </button>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <div id="footer-host"></div>
+  </body>
+</html>
