@@ -93,6 +93,99 @@ export async function signInWithGoogle() {
   return data;
 }
 
+function showAuthCardMessage(text, type = "error") {
+  const messageEl = document.getElementById("auth-message");
+  if (!messageEl) return;
+  messageEl.textContent = text;
+  messageEl.className = `auth-message show ${type}`;
+}
+
+function clearAuthCardMessage() {
+  const messageEl = document.getElementById("auth-message");
+  if (!messageEl) return;
+  messageEl.className = "auth-message";
+  messageEl.textContent = "";
+}
+
+function persistPlanBeforeOAuth() {
+  const params = new URLSearchParams(window.location.search);
+  const urlPlan = params.get("plan");
+  const urlTier = params.get("tier");
+  if (isValidPlanId(urlPlan)) {
+    saveSelectedPlan(urlPlan, urlTier);
+    return;
+  }
+  const existing = getSelectedPlan();
+  if (existing && isValidPlanId(existing.plan)) {
+    saveSelectedPlan(existing.plan, existing.tier);
+  }
+}
+
+let googleDelegationBound = false;
+
+/**
+ * Attach a delegated click listener for Google OAuth immediately so the button
+ * responds instantly even before async session checks complete.
+ */
+function bindGoogleOAuthDelegation() {
+  if (googleDelegationBound) return;
+  googleDelegationBound = true;
+
+  document.addEventListener("click", async (event) => {
+    const btn = event.target.closest?.(
+      '[data-oauth-provider="google"], #google-oauth-btn, .btn-google'
+    );
+    if (!btn || btn.disabled) return;
+
+    event.preventDefault();
+    clearAuthCardMessage();
+    persistPlanBeforeOAuth();
+
+    const originalMarkup = btn.innerHTML;
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "Redirecting to Google...";
+
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      // If Supabase returned an auth URL without navigating yet, trigger navigation explicitly.
+      if (data?.url && window.location.href !== data.url) {
+        window.location.assign(data.url);
+      } else if (!data?.url) {
+        throw new Error(
+          "Google sign-in did not return a redirect URL. Please ensure Google OAuth is enabled."
+        );
+      }
+    } catch (err) {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      btn.innerHTML = originalMarkup;
+      console.error("[auth] Google OAuth error:", err);
+      showAuthCardMessage(
+        err?.message || "Could not start Google sign-in. Please try again.",
+        "error"
+      );
+    }
+  });
+}
+
+// Bind immediately on module load (also safe after DOMContentLoaded)
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bindGoogleOAuthDelegation);
+} else {
+  bindGoogleOAuthDelegation();
+}
+
 /**
  * Send a password reset email via Supabase Auth.
  */
@@ -203,29 +296,28 @@ export async function bindNavbarSessionSync() {
  * Initialize interactive tabs and forms on auth/.
  */
 export async function initAuthPage() {
-  await redirectIfAuthenticated("");
+  bindGoogleOAuthDelegation();
 
   const tabs = document.querySelectorAll("[data-auth-tab]");
   const signinForm = document.getElementById("signin-form");
   const signupForm = document.getElementById("signup-form");
-  const messageEl = document.getElementById("auth-message");
   const headingEl = document.getElementById("auth-heading");
   const subEl = document.getElementById("auth-subheading");
 
   const params = new URLSearchParams(window.location.search);
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
   const redirectTarget = appPath(sanitizeRedirectTarget(params.get("redirect")) || "");
 
   function showMessage(text, type = "error") {
-    if (!messageEl) return;
-    messageEl.textContent = text;
-    messageEl.className = `auth-message show ${type}`;
+    showAuthCardMessage(text, type);
   }
 
   function clearMessage() {
-    if (!messageEl) return;
-    messageEl.className = "auth-message";
-    messageEl.textContent = "";
+    clearAuthCardMessage();
   }
+
+  // Redirect already-signed-in visitors without blocking instant button binding
+  redirectIfAuthenticated("");
 
   function setMode(mode) {
     clearMessage();
@@ -251,6 +343,16 @@ export async function initAuthPage() {
 
   if (params.get("mode") === "signup") {
     setMode("signup");
+  }
+
+  // Surface any OAuth error returned via URL query or hash (after initial setMode)
+  const oauthError =
+    params.get("error_description") ||
+    hashParams.get("error_description") ||
+    params.get("error") ||
+    hashParams.get("error");
+  if (oauthError) {
+    showMessage(oauthError.replace(/\+/g, " "), "error");
   }
 
   // Selected plan banner (from URL ?plan= or persisted sessionStorage)
@@ -300,26 +402,7 @@ export async function initAuthPage() {
     if (signinEmailInput) signinEmailInput.value = prefillEmail;
   }
 
-  // Continue with Google OAuth (preserves selected plan in sessionStorage)
-  const googleBtn = document.getElementById("google-oauth-btn");
-  googleBtn?.addEventListener("click", async () => {
-    clearMessage();
-    if (activeSelection && isValidPlanId(activeSelection.plan)) {
-      saveSelectedPlan(activeSelection.plan, activeSelection.tier);
-    }
-
-    const originalMarkup = googleBtn.innerHTML;
-    googleBtn.disabled = true;
-    googleBtn.textContent = "Redirecting to Google…";
-
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      googleBtn.disabled = false;
-      googleBtn.innerHTML = originalMarkup;
-      showMessage(err.message || "Could not start Google sign-in. Please try again.", "error");
-    }
-  });
+  // Google OAuth click is handled via bindGoogleOAuthDelegation() above.
 
   // Show / Hide password eye toggles
   document.querySelectorAll("[data-toggle-password]").forEach((toggleBtn) => {

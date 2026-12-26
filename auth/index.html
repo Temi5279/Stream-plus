@@ -15,9 +15,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../css/style.css?v=8" />
+    <link rel="stylesheet" href="../css/style.css?v=9" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="../js/ui.js?v=7"></script>
+    <script type="module" src="../js/ui.js?v=8"></script>
   </head>
   <body data-page="auth">
     <div id="navbar-host"></div>
@@ -74,7 +74,12 @@
           </div>
 
           <div class="auth-oauth-block">
-            <button type="button" class="btn-google" id="google-oauth-btn">
+            <button
+              type="button"
+              class="btn-google"
+              id="google-oauth-btn"
+              data-oauth-provider="google"
+            >
               <svg
                 class="google-g-icon"
                 viewBox="0 0 24 24"

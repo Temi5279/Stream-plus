@@ -18,7 +18,7 @@ import {
   fetchWatchHistory,
   getPlaybackProgressMap,
 } from "./db.js";
-import { bindNavbarSessionSync, initAuthPage, signOutUser } from "./auth.js";
+import { bindNavbarSessionSync, initAuthPage, signOutUser } from "./auth.js?v=2";
 import { getActiveSession, requireAuth, buildAuthRedirectUrl } from "./guard.js";
 import { initWatchPage } from "./player.js";
 import {
