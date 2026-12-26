@@ -10,6 +10,7 @@
 
 export const PRICING_CONFIG = {
   storageKey: "ws_plus_geo_country",
+  selectedPlanKey: "ws_plus_selected_plan",
   defaultTier: "emerging",
   tier1Countries: [
     "US", "CA", "GB", "DE", "FR", "IT", "ES", "NL", "SE", "NO",
@@ -112,11 +113,50 @@ function isValidCountryCode(code) {
   return typeof code === "string" && /^[A-Z]{2}$/.test(code);
 }
 
-function getTierForCountry(countryCode) {
+export function getTierForCountry(countryCode) {
   if (isValidCountryCode(countryCode) && TIER1_SET.has(countryCode)) {
     return "global";
   }
   return PRICING_CONFIG.defaultTier;
+}
+
+export function isValidPlanId(planId) {
+  return planId === "standard" || planId === "cinema";
+}
+
+export function saveSelectedPlan(planId, tier = null) {
+  if (!isValidPlanId(planId)) return;
+  const payload = {
+    plan: planId,
+    tier: tier === "global" || tier === "emerging" ? tier : null,
+  };
+  writeSession(PRICING_CONFIG.selectedPlanKey, JSON.stringify(payload));
+}
+
+export function getSelectedPlan() {
+  const raw = readSession(PRICING_CONFIG.selectedPlanKey);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (isValidPlanId(parsed?.plan)) {
+      return {
+        plan: parsed.plan,
+        tier:
+          parsed.tier === "global" || parsed.tier === "emerging"
+            ? parsed.tier
+            : null,
+      };
+    }
+  } catch {
+    if (isValidPlanId(raw)) {
+      return { plan: raw, tier: null };
+    }
+  }
+  return null;
+}
+
+export function clearSelectedPlan() {
+  writeSession(PRICING_CONFIG.selectedPlanKey, null);
 }
 
 async function fetchWithTimeout(url, timeoutMs) {
@@ -247,6 +287,18 @@ function renderPricingTier(tier, countryCode) {
 export async function initPricing() {
   const section = document.getElementById("pricing");
   if (!section) return;
+
+  // Persist chosen plan in sessionStorage when a visitor clicks Choose Standard / Choose Cinema
+  section.querySelectorAll("[data-pricing-cta]").forEach((cta) => {
+    if (cta.dataset.planBound) return;
+    cta.dataset.planBound = "true";
+    cta.addEventListener("click", () => {
+      const planId = cta.dataset.plan;
+      if (isValidPlanId(planId)) {
+        saveSelectedPlan(planId, cta.dataset.tier || section.dataset.tier || null);
+      }
+    });
+  });
 
   // Render default emerging tier immediately while country detection runs
   renderPricingTier(PRICING_CONFIG.defaultTier, null);

@@ -4166,3 +4166,68 @@ body[data-page="home"].is-unauthenticated .nav-pricing-link {
   }
 }
 
+/* ── Auth Selected Plan Banner & Legal Disclaimer Links ───────────────────── */
+.auth-plan-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--champagne-gold-soft);
+  border: 1px solid var(--champagne-gold-border);
+  box-shadow: var(--glass-highlight);
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.auth-plan-banner[hidden] {
+  display: none;
+}
+
+.auth-plan-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.auth-plan-info svg {
+  width: 15px;
+  height: 15px;
+  color: var(--champagne-gold-bright);
+  flex-shrink: 0;
+}
+
+.auth-plan-info strong {
+  color: var(--champagne-gold-bright);
+  font-weight: 700;
+}
+
+.auth-plan-change {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  transition: color var(--transition-fast);
+}
+
+.auth-plan-change:hover {
+  color: var(--text-primary);
+}
+
+.auth-footnote a {
+  color: var(--champagne-gold-bright);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity var(--transition-fast);
+}
+
+.auth-footnote a:hover {
+  opacity: 0.82;
+}

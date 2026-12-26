@@ -15,9 +15,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/style.css?v=7" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="../js/ui.js"></script>
+    <script type="module" src="../js/ui.js?v=6"></script>
   </head>
   <body data-page="auth">
     <div id="navbar-host"></div>
@@ -41,6 +41,14 @@
           <p id="auth-subheading">
             Sign in to access your rentals, library, and synced watch history.
           </p>
+
+          <div class="auth-plan-banner" id="auth-plan-banner" hidden aria-live="polite">
+            <span class="auth-plan-info">
+              <i data-lucide="ticket" aria-hidden="true"></i>
+              <span id="auth-plan-text"></span>
+            </span>
+            <a href="../#pricing" class="auth-plan-change" id="auth-plan-change">Change</a>
+          </div>
 
           <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
             <button
@@ -137,8 +145,9 @@
           </form>
 
           <p class="auth-footnote">
-            Secured by Supabase Auth. By continuing, you agree to WatchStream Plus terms for
-            independent film rentals.
+            By continuing, you agree to WatchStream Plus's
+            <a href="../terms/">Terms of Service</a> and
+            <a href="../privacy/">Privacy Policy</a>.
           </p>
         </div>
       </section>

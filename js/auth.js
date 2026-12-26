@@ -15,6 +15,14 @@ import {
   redirectIfAuthenticated,
   sanitizeRedirectTarget,
 } from "./guard.js";
+import {
+  PRICING_CONFIG,
+  detectCountryCode,
+  getTierForCountry,
+  getSelectedPlan,
+  saveSelectedPlan,
+  isValidPlanId,
+} from "./pricing.js";
 
 /**
  * Extract readable initials from a Supabase user object.
@@ -217,6 +225,45 @@ export async function initAuthPage() {
 
   if (params.get("mode") === "signup") {
     setMode("signup");
+  }
+
+  // Selected plan banner (from URL ?plan= or persisted sessionStorage)
+  const planBanner = document.getElementById("auth-plan-banner");
+  const planText = document.getElementById("auth-plan-text");
+  const planChangeLink = document.getElementById("auth-plan-change");
+
+  if (planChangeLink) {
+    planChangeLink.setAttribute("href", appPath("#pricing"));
+  }
+
+  const urlPlan = params.get("plan");
+  const urlTier = params.get("tier");
+  if (isValidPlanId(urlPlan)) {
+    saveSelectedPlan(urlPlan, urlTier);
+    if (params.get("mode") !== "signin") {
+      setMode("signup");
+    }
+  }
+
+  const activeSelection = isValidPlanId(urlPlan)
+    ? { plan: urlPlan, tier: urlTier === "global" || urlTier === "emerging" ? urlTier : null }
+    : getSelectedPlan();
+
+  if (activeSelection && planBanner && planText) {
+    const planConfig = PRICING_CONFIG.plans[activeSelection.plan];
+    const renderBanner = (tier) => {
+      const price = planConfig[tier === "global" ? "global" : "emerging"];
+      const compactPrice = `${price.amount}${price.period.replace(/\s+/g, "")}`;
+      planText.innerHTML = `Selected Plan: <strong>${escapeHtml(planConfig.label)} (${escapeHtml(compactPrice)})</strong>`;
+      planBanner.hidden = false;
+      window.lucide?.createIcons?.();
+    };
+
+    renderBanner(activeSelection.tier || PRICING_CONFIG.defaultTier);
+
+    detectCountryCode().then((country) => {
+      renderBanner(getTierForCountry(country));
+    });
   }
 
   const prefillEmail = params.get("email");
