@@ -696,6 +696,11 @@ export function createMovieCard(movie, { isRented = false, progressPercent = 0, 
               : `<span class="card-dot"></span><span>${escapeHtml(movie.quality)}</span>`
           }
         </div>
+        ${
+          movie.attribution
+            ? `<p class="card-credit">${escapeHtml(movie.attribution)}</p>`
+            : ""
+        }
       </div>
     </div>
   `;
@@ -747,7 +752,7 @@ async function initHomePage(session) {
   if (!session?.user) {
     // Strictly hide dashboard and never fetch catalog or render movie cards when signed out
     if (dashboardEl) dashboardEl.hidden = true;
-    ["row-included", "row-indie", "row-box-office"].forEach((id) => {
+    ["row-included", "row-box-office"].forEach((id) => {
       const row = document.getElementById(id);
       if (row) row.innerHTML = "";
     });
@@ -771,6 +776,8 @@ async function initHomePage(session) {
   }
 
   const movies = await fetchMovies();
+  const includedMovies = movies.filter((m) => !m.isBoxOffice);
+  const boxOfficeMovies = movies.filter((m) => m.isBoxOffice);
 
   // Authenticated: reveal full Home Dashboard
   if (landingEl) landingEl.hidden = true;
@@ -779,84 +786,93 @@ async function initHomePage(session) {
   const rentedIds = await fetchUserRentals(session.user.id);
   const progressMap = getPlaybackProgressMap();
 
-  const featured = movies.find((m) => m.isFeatured) || movies[0];
-  const isFeaturedRented = rentedIds.includes(featured.id);
+  const featured =
+    includedMovies.find((m) => m.isFeatured) ||
+    includedMovies[0] ||
+    movies.find((m) => m.isFeatured) ||
+    movies[0];
 
-  // Populate Hero Banner
-  const heroBg = document.getElementById("hero-bg-img");
-  const heroTitle = document.getElementById("hero-title");
-  const heroMeta = document.getElementById("hero-meta");
-  const heroSynopsis = document.getElementById("hero-synopsis");
-  const heroDirector = document.getElementById("hero-director");
-  const heroRentBtn = document.getElementById("hero-rent-btn");
-  const heroTrailerBtn = document.getElementById("hero-trailer-btn");
+  if (featured) {
+    const isFeaturedRented = rentedIds.includes(featured.id);
 
-  if (heroBg) {
-    heroBg.src = featured.image;
-    heroBg.alt = featured.title;
-  }
-  if (heroTitle) heroTitle.textContent = featured.title;
-  if (heroSynopsis) heroSynopsis.textContent = featured.synopsis;
-  if (heroDirector) {
-    heroDirector.innerHTML = `Directed by <strong>${escapeHtml(featured.director)}</strong> · ${escapeHtml(featured.country)}`;
-  }
-  if (heroMeta) {
-    heroMeta.innerHTML = `
-      <span class="meta-pill">${escapeHtml(featured.genre)}</span>
-      <span class="meta-pill">${featured.year}</span>
-      <span class="meta-pill">${escapeHtml(featured.duration)}</span>
-      <span class="meta-pill">${escapeHtml(featured.quality)}</span>
-      <span class="meta-pill gold">${featured.isBoxOffice ? `Box Office · $${featured.price.toFixed(2)}` : "Included"}</span>
-    `;
-  }
-  if (heroRentBtn) {
-    heroRentBtn.innerHTML = isFeaturedRented || !featured.isBoxOffice
-      ? `<i data-lucide="play"></i><span>Watch Now</span>`
-      : `<i data-lucide="ticket"></i><span>Rent for $${featured.price.toFixed(2)}</span>`;
+    // Populate Early Access Hero Banner
+    const heroBg = document.getElementById("hero-bg-img");
+    const heroEyebrow = document.getElementById("hero-eyebrow");
+    const heroTitle = document.getElementById("hero-title");
+    const heroMeta = document.getElementById("hero-meta");
+    const heroSynopsis = document.getElementById("hero-synopsis");
+    const heroDirector = document.getElementById("hero-director");
+    const heroWatchBtn = document.getElementById("hero-watch-btn");
+    const heroExploreBtn = document.getElementById("hero-explore-btn");
 
-    heroRentBtn.onclick = () => {
-      if (isFeaturedRented || !featured.isBoxOffice) {
-        window.location.href = `${appPath("watch/")}?id=${encodeURIComponent(featured.id)}`;
-      } else {
-        openRentalModal(featured, session, () => {
+    if (heroBg) {
+      heroBg.src = featured.image;
+      heroBg.alt = featured.title;
+    }
+    if (heroEyebrow) {
+      heroEyebrow.innerHTML = `
+        <span>WatchStream Plus</span>
+        <span class="hero-eyebrow-sep">·</span>
+        <span>Early Access</span>
+      `;
+    }
+    if (heroTitle) heroTitle.textContent = featured.title;
+    if (heroSynopsis) heroSynopsis.textContent = featured.synopsis;
+    if (heroDirector) {
+      const creditSuffix = featured.attribution
+        ? ` · ${escapeHtml(featured.attribution)}`
+        : featured.country
+          ? ` · ${escapeHtml(featured.country)}`
+          : "";
+      heroDirector.innerHTML = `Directed by <strong>${escapeHtml(featured.director)}</strong>${creditSuffix}`;
+    }
+    if (heroMeta) {
+      heroMeta.innerHTML = `
+        <span class="meta-pill">${escapeHtml(featured.genre)}</span>
+        <span class="meta-pill">${featured.year}</span>
+        ${featured.duration ? `<span class="meta-pill">${escapeHtml(featured.duration)}</span>` : ""}
+        <span class="meta-pill">${escapeHtml(featured.quality)}</span>
+        <span class="meta-pill gold">${
+          featured.isBoxOffice
+            ? `Box Office · $${featured.price.toFixed(2)}`
+            : "Included · Free Early Access"
+        }</span>
+      `;
+    }
+    if (heroWatchBtn) {
+      heroWatchBtn.innerHTML = isFeaturedRented || !featured.isBoxOffice
+        ? `<i data-lucide="play"></i><span>Watch Now</span>`
+        : `<i data-lucide="ticket"></i><span>Rent for $${featured.price.toFixed(2)}</span>`;
+
+      heroWatchBtn.onclick = () => {
+        if (isFeaturedRented || !featured.isBoxOffice) {
           window.location.href = `${appPath("watch/")}?id=${encodeURIComponent(featured.id)}`;
-        });
-      }
-    };
-  }
-  if (heroTrailerBtn) {
-    heroTrailerBtn.onclick = () => openTrailerModal(featured);
+        } else {
+          openRentalModal(featured, session, () => {
+            window.location.href = `${appPath("watch/")}?id=${encodeURIComponent(featured.id)}`;
+          });
+        }
+      };
+    }
+    if (heroExploreBtn) {
+      heroExploreBtn.onclick = (e) => {
+        const target = document.getElementById("section-included");
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      };
+    }
   }
 
-  // Row 1: Included with Plus
+  // Row 1: Included with Plus (single deduplicated row, all playable CC BY films, zero price tags)
   const includedRow = document.getElementById("row-included");
   if (includedRow) {
     includedRow.innerHTML = "";
-    movies
-      .filter((m) => !m.isBoxOffice)
-      .forEach((movie) => {
-        includedRow.appendChild(
-          createMovieCard(movie, {
-            isRented: false,
-            progressPercent: progressMap[movie.id]?.percent || 0,
-            session,
-          })
-        );
-      });
-  }
-
-  // Row 2: Curated Indie Selection
-  const indieRow = document.getElementById("row-indie");
-  if (indieRow) {
-    indieRow.innerHTML = "";
-    const indieList = [
-      ...movies.filter((m) => !m.isBoxOffice),
-      ...movies.filter((m) => m.isBoxOffice && !m.isFeatured).slice(0, 2),
-    ];
-    indieList.forEach((movie) => {
-      indieRow.appendChild(
+    includedMovies.forEach((movie) => {
+      includedRow.appendChild(
         createMovieCard(movie, {
-          isRented: rentedIds.includes(movie.id),
+          isRented: false,
           progressPercent: progressMap[movie.id]?.percent || 0,
           session,
         })
@@ -864,13 +880,22 @@ async function initHomePage(session) {
     });
   }
 
-  // Row 3: Box Office Premieres
+  // Row 2: Box Office Premieres (honest empty state when no active paid rentals exist)
   const boxOfficeRow = document.getElementById("row-box-office");
+  const boxOfficeEmpty = document.getElementById("box-office-empty");
+  const boxOfficeArrows = document.getElementById("box-office-row-arrows");
+
   if (boxOfficeRow) {
     boxOfficeRow.innerHTML = "";
-    movies
-      .filter((m) => m.isBoxOffice)
-      .forEach((movie) => {
+    if (!boxOfficeMovies.length) {
+      boxOfficeRow.hidden = true;
+      if (boxOfficeArrows) boxOfficeArrows.hidden = true;
+      if (boxOfficeEmpty) boxOfficeEmpty.hidden = false;
+    } else {
+      boxOfficeRow.hidden = false;
+      if (boxOfficeArrows) boxOfficeArrows.hidden = false;
+      if (boxOfficeEmpty) boxOfficeEmpty.hidden = true;
+      boxOfficeMovies.forEach((movie) => {
         boxOfficeRow.appendChild(
           createMovieCard(movie, {
             isRented: rentedIds.includes(movie.id),
@@ -879,6 +904,7 @@ async function initHomePage(session) {
           })
         );
       });
+    }
   }
 
   wireRowControls();
@@ -891,6 +917,29 @@ async function initBoxOfficePage(session) {
   const boxOfficeMovies = movies.filter((m) => m.isBoxOffice);
   const progressMap = getPlaybackProgressMap();
 
+  const spotlightEl = document.getElementById("boxoffice-spotlight");
+  const filtersEl = document.getElementById("boxoffice-filters");
+  const emptyEl = document.getElementById("boxoffice-empty");
+  const grid = document.getElementById("boxoffice-grid");
+
+  // Honest Early Access empty state when there are no active Box Office releases
+  if (!boxOfficeMovies.length) {
+    if (spotlightEl) spotlightEl.hidden = true;
+    if (filtersEl) filtersEl.hidden = true;
+    if (grid) {
+      grid.innerHTML = "";
+      grid.hidden = true;
+    }
+    if (emptyEl) emptyEl.hidden = false;
+    window.lucide?.createIcons?.();
+    return;
+  }
+
+  if (spotlightEl) spotlightEl.hidden = false;
+  if (filtersEl) filtersEl.hidden = false;
+  if (emptyEl) emptyEl.hidden = true;
+  if (grid) grid.hidden = false;
+
   // Spotlight Banner
   const spotlight = boxOfficeMovies[0];
   if (spotlight) {
@@ -901,7 +950,10 @@ async function initBoxOfficePage(session) {
     const spotRentBtn = document.getElementById("spotlight-rent-btn");
     const spotTrailerBtn = document.getElementById("spotlight-trailer-btn");
 
-    if (spotImg) spotImg.src = spotlight.image;
+    if (spotImg) {
+      spotImg.src = spotlight.image;
+      spotImg.alt = spotlight.title;
+    }
     if (spotTitle) spotTitle.textContent = spotlight.title;
     if (spotCopy) spotCopy.textContent = spotlight.synopsis;
     if (spotPrice) spotPrice.textContent = `$${spotlight.price.toFixed(2)}`;
@@ -921,7 +973,6 @@ async function initBoxOfficePage(session) {
     spotTrailerBtn?.addEventListener("click", () => openTrailerModal(spotlight));
   }
 
-  const grid = document.getElementById("boxoffice-grid");
   const searchInput = document.getElementById("boxoffice-search");
   const filterButtons = document.querySelectorAll("[data-genre-filter]");
   let activeGenre = "all";
@@ -942,7 +993,7 @@ async function initBoxOfficePage(session) {
     grid.innerHTML = "";
     if (!filtered.length) {
       grid.innerHTML = `
-        <div class="empty-state" style="grid-column: 1 / -1;">
+        <div class="empty-state grid-span-all">
           <div class="empty-icon"><i data-lucide="film"></i></div>
           <h3>No premieres match your filter</h3>
           <p>Try clearing your search term or switching back to all genres.</p>

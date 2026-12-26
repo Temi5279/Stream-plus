@@ -13,163 +13,61 @@
 import { APP_CONFIG, supabase, resolveMediaUrl } from "./config.js";
 
 /**
- * Curated prestige indie catalog used as instant preview data and fallback
+ * Early Access open-cinema catalog used as instant preview data and fallback
  * whenever the remote Supabase `movies` table is not yet seeded or unreachable.
- * Image paths point to local 35mm widescreen stills under assets/images/.
- * Video URLs use open MP4 demo streams until your Cloudflare R2 URLs are plugged in.
+ * All titles are playable Blender Open Movies (Blender Foundation · CC BY) with
+ * zero ads and no price tags. Box Office stays empty until paid premieres launch.
  */
 export const CURATED_CATALOG = [
   {
-    id: "nocturne-for-two",
-    creator_id: "creator_ade_okanlawon",
-    title: "Nocturne for Two",
-    tagline: "A single night across the tide line changes two unspoken lives.",
+    id: "tears-of-steel",
+    creator_id: "creator_blender_foundation",
+    title: "Tears of Steel",
+    tagline: "A rogue band of warriors and scientists gather at Oude Kerk in Amsterdam.",
     synopsis:
-      "When a celebrated pianist returns to her coastal hometown for one final conservatory recital, an unexpected rainstorm traps her beside the architect who once reshaped the city skyline. Shot on 35mm anamorphic lenses across twilight shorelines.",
-    genre: "Drama",
-    year: 2026,
-    duration: "1h 58m",
-    durationSeconds: 7080,
-    rating: "PG-13",
-    quality: "4K HDR",
-    director: "Ade Okanlawon",
-    cinematographer: "Maya Takahashi",
-    cast: "Nadia Bello, Daniel Osei, Claire Moreau",
-    country: "Nigeria / France",
-    language: "English & French",
-    image: "assets/images/nocturne-for-two.jpg",
-    streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-    trailerUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
-    isFeatured: true,
-    isBoxOffice: true,
-    price: 3.99,
-    collection: "box-office",
-  },
-  {
-    id: "salt-and-glass",
-    creator_id: "creator_tomas_lind",
-    title: "Salt & Glass",
-    tagline: "The lantern never went out. Someone kept answering.",
-    synopsis:
-      "An archival sound recordist arrives at a brutalist Atlantic watchtower to catalog disappearing maritime foghorns, only to discover rhythmic radio transmissions echoing from beneath the cliffside cove.",
-    genre: "Mystery",
-    year: 2025,
-    duration: "1h 44m",
-    durationSeconds: 6240,
-    rating: "R",
-    quality: "4K",
-    director: "Tomas Lind",
-    cinematographer: "Ewan Reid",
-    cast: "Soren Hale, Maeve Gallagher, Jon Park",
-    country: "Ireland / Norway",
-    language: "English",
-    image: "assets/images/salt-and-glass.jpg",
-    streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
-    trailerUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
-    isFeatured: false,
-    isBoxOffice: true,
-    price: 4.99,
-    collection: "box-office",
-  },
-  {
-    id: "the-quiet-architect",
-    creator_id: "creator_kenji_sato",
-    title: "The Quiet Architect",
-    tagline: "Every room remembers the light it was built to hold.",
-    synopsis:
-      "Over the course of a single autumn in Kyoto, an aging timber architect prepares one last lakeside pavilion while confronting the daughter who chose to preserve cities digitally rather than by hand.",
-    genre: "Drama",
-    year: 2026,
-    duration: "2h 06m",
-    durationSeconds: 7560,
-    rating: "PG",
-    quality: "4K Dolby",
-    director: "Kenji Sato",
-    cinematographer: "Haruto Abe",
-    cast: "Takeshi Mori, Hana Fujimoto, Ren Kato",
-    country: "Japan",
-    language: "Japanese",
-    image: "assets/images/the-quiet-architect.jpg",
-    streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
-    trailerUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-    isFeatured: false,
-    isBoxOffice: true,
-    price: 3.99,
-    collection: "box-office",
-  },
-  {
-    id: "harbor-echoes",
-    creator_id: "creator_lucas_vermeer",
-    title: "Harbor Echoes",
-    tagline: "Some cargo is never logged at customs.",
-    synopsis:
-      "In a rain-drenched port city after midnight, a tired dock dispatcher intercepts a mislabeled manifest and has until first tide to decide whether to vanish with the truth or hand it over to the coast guard.",
-    genre: "Thriller",
-    year: 2026,
-    duration: "1h 39m",
-    durationSeconds: 5940,
-    rating: "R",
-    quality: "4K",
-    director: "Lucas Vermeer",
-    cinematographer: "Noor Al-Mansoor",
-    cast: "Theo Novak, Amira Haddad, Peter Vance",
-    country: "Netherlands",
-    language: "English & Dutch",
-    image: "assets/images/harbor-echoes.jpg",
-    streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-    trailerUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
-    isFeatured: false,
-    isBoxOffice: true,
-    price: 3.99,
-    collection: "box-office",
-  },
-  {
-    id: "meridian-zero",
-    creator_id: "creator_sola_mensah",
-    title: "Meridian Zero",
-    tagline: "We mapped the silence first. Then it answered back.",
-    synopsis:
-      "Two years after a dormant titanium monolith surfaces inside a volcanic desert basin, a lone geologist is dispatched to measure its acoustic drift before global winter descends across the meridian.",
+      "Set in a futuristic Amsterdam, a group of scientists and soldiers confront a past romance tied to a robotic uprising. A landmark open sci-fi short produced by the Blender Foundation and released under Creative Commons Attribution.",
     genre: "Sci-Fi",
-    year: 2025,
-    duration: "1h 52m",
-    durationSeconds: 6720,
+    year: 2012,
+    duration: "12m 14s",
+    durationSeconds: 734,
     rating: "PG-13",
-    quality: "4K HDR",
-    director: "Sola Mensah",
-    cinematographer: "Diego Herrera",
-    cast: "Tariq Idris, Elena Costa, Samira Chen",
-    country: "Ghana / UK",
+    quality: "HD",
+    director: "Ian Hubert",
+    cinematographer: "Joris Kerbosch",
+    cast: "Derek de Lint, Sergio Hasselbaink, Rogier Schippers",
+    country: "Netherlands",
     language: "English",
-    image: "assets/images/meridian-zero.jpg",
+    attribution: "Blender Foundation · CC BY",
+    image: "assets/images/tears-of-steel.jpg",
     streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
-    trailerUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
-    isFeatured: false,
+    trailerUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+    isFeatured: true,
     isBoxOffice: false,
     price: 0,
     collection: "indie",
   },
   {
-    id: "the-velvet-rehearsal",
-    creator_id: "creator_clara_bergman",
-    title: "The Velvet Rehearsal",
-    tagline: "One empty hall. One final movement before dawn.",
+    id: "sintel",
+    creator_id: "creator_blender_foundation",
+    title: "Sintel",
+    tagline: "A young traveler crosses frozen peaks in search of a lost dragon companion.",
     synopsis:
-      "An intimate documentary-style portrait following a master cellist rehearsing a forgotten 19th-century suite inside a candlelit European opera house hours before its century-long restoration begins.",
-    genre: "Documentary",
-    year: 2025,
-    duration: "1h 28m",
-    durationSeconds: 5280,
-    rating: "G",
-    quality: "4K",
-    director: "Clara Bergman",
-    cinematographer: "Lukas Weber",
-    cast: "Antonin Kolar, Sofia Lindqvist",
-    country: "Austria / Sweden",
-    language: "English & German",
-    image: "assets/images/the-velvet-rehearsal.jpg",
-    streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-    trailerUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+      "An epic fantasy short following Sintel, a fiercely determined young woman who braves deserts, blizzards, and ancient fortresses to find Scales, the baby dragon she once rescued. Produced by the Blender Foundation under Creative Commons Attribution.",
+    genre: "Fantasy",
+    year: 2010,
+    duration: "14m 48s",
+    durationSeconds: 888,
+    rating: "PG",
+    quality: "HD",
+    director: "Colin Levy",
+    cinematographer: "Blender Institute",
+    cast: "Halina Reijn, Thom Hoffman",
+    country: "Netherlands",
+    language: "English",
+    attribution: "Blender Foundation · CC BY",
+    image: "assets/images/sintel.jpg",
+    streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+    trailerUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
     isFeatured: false,
     isBoxOffice: false,
     price: 0,
@@ -177,77 +75,26 @@ export const CURATED_CATALOG = [
   },
   {
     id: "watchstream-hls-showcase",
-    creator_id: "creator_watchstream",
+    creator_id: "creator_blender_foundation",
     title: "Big Buck Bunny",
-    tagline: "Adaptive multi-bitrate HLS cinema stream delivered directly via Cloudflare R2.",
+    tagline: "Adaptive multi-bitrate HLS stream of the beloved Blender Open Movie.",
     synopsis:
-      "Experience smooth, zero-ad adaptive HLS streaming powered by Cloudflare R2 and WatchStream Plus. Switch seamlessly between Auto, 720p, and 480p using the quality selector in the player controls.",
+      "A gentle forest giant decides enough is enough when a trio of mischievous rodents disrupts a peaceful meadow morning. Streaming in adaptive HLS (Auto, 720p, 480p) with zero ads. Produced by the Blender Foundation under Creative Commons Attribution.",
     genre: "Animation",
-    year: 2026,
-    duration: "10m 34s",
-    durationSeconds: 634,
+    year: 2008,
+    duration: "9m 56s",
+    durationSeconds: 596,
     rating: "G",
     quality: "HLS Adaptive",
-    director: "WatchStream Studios",
-    cinematographer: "Adaptive Bitrate",
-    cast: "WatchStream Original Showcase",
-    country: "Global",
-    language: "English",
-    image: "assets/images/the-velvet-rehearsal.jpg",
+    director: "Sacha Goedegebure",
+    cinematographer: "Blender Institute",
+    cast: "Animated Short Film",
+    country: "Netherlands",
+    language: "Non-dialogue",
+    attribution: "Blender Foundation · CC BY",
+    image: "assets/images/big-buck-bunny.jpg",
     streamUrl: "https://media.watchstream.app/hls-test/master.m3u8",
-    trailerUrl: "https://media.watchstream.app/hls-test/master.m3u8",
-    isFeatured: false,
-    isBoxOffice: false,
-    price: 0,
-    collection: "indie",
-  },
-  {
-    id: "test-watchstream-1",
-    creator_id: "creator_watchstream",
-    title: "Test Stream One",
-    tagline: "Adaptive multi-bitrate HLS cinema stream delivered directly via Cloudflare R2.",
-    synopsis:
-      "Experience smooth, zero-ad adaptive HLS streaming powered by Cloudflare R2 and WatchStream Plus. Switch automatically between 720p and 480p with signed playback protection.",
-    genre: "Test",
-    year: 2026,
-    duration: "",
-    durationSeconds: 0,
-    rating: "G",
-    quality: "HLS Adaptive",
-    director: "WatchStream Studios",
-    cinematographer: "Adaptive Bitrate",
-    cast: "WatchStream Original Showcase",
-    country: "Global",
-    language: "English",
-    image: "assets/images/the-velvet-rehearsal.jpg",
-    streamUrl: "https://media.watchstream.app/test-watchstream-1/master.m3u8",
-    trailerUrl: "https://media.watchstream.app/test-watchstream-1/master.m3u8",
-    isFeatured: false,
-    isBoxOffice: false,
-    price: 0,
-    collection: "indie",
-  },
-  {
-    id: "test-watchstream-2",
-    creator_id: "creator_watchstream",
-    title: "Test Stream Two",
-    tagline: "Adaptive multi-bitrate HLS cinema stream delivered directly via Cloudflare R2.",
-    synopsis:
-      "Experience smooth, zero-ad adaptive HLS streaming powered by Cloudflare R2 and WatchStream Plus. Switch automatically between 720p and 480p with signed playback protection.",
-    genre: "Test",
-    year: 2026,
-    duration: "",
-    durationSeconds: 0,
-    rating: "G",
-    quality: "HLS Adaptive",
-    director: "WatchStream Studios",
-    cinematographer: "Adaptive Bitrate",
-    cast: "WatchStream Original Showcase",
-    country: "Global",
-    language: "English",
-    image: "assets/images/the-velvet-rehearsal.jpg",
-    streamUrl: "https://media.watchstream.app/test-watchstream-2/master.m3u8",
-    trailerUrl: "https://media.watchstream.app/test-watchstream-2/master.m3u8",
+    trailerUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
     isFeatured: false,
     isBoxOffice: false,
     price: 0,
@@ -296,6 +143,7 @@ function normalizeMovie(row) {
     cast: row.cast || "—",
     country: row.country || "International",
     language: row.language || "English",
+    attribution: row.attribution || "",
     image: resolveMediaUrl(row.poster_url || row.image),
     streamUrl: resolveMediaUrl(row.stream_url || row.video_url),
     trailerUrl: resolveMediaUrl(row.trailer_url || row.stream_url),
@@ -307,8 +155,24 @@ function normalizeMovie(row) {
 }
 
 /**
+ * Exclude internal test streams from all user-facing catalog surfaces.
+ */
+function filterPublicCatalog(movies) {
+  return movies.filter((m) => {
+    const id = String(m.id || "").toLowerCase();
+    const title = String(m.title || "").toLowerCase();
+    const genre = String(m.genre || "").toLowerCase();
+    return (
+      !id.startsWith("test-watchstream") &&
+      !title.includes("test stream") &&
+      genre !== "test"
+    );
+  });
+}
+
+/**
  * Fetch all films from Supabase `movies`, seamlessly falling back to the
- * curated indie catalog if the table is empty or not provisioned yet.
+ * Early Access open-cinema catalog if the table is empty or not provisioned yet.
  */
 function resolveCatalogImages(catalog) {
   return catalog.map((movie) => ({
@@ -321,7 +185,7 @@ function resolveCatalogImages(catalog) {
 
 export async function fetchMovies() {
   if (!APP_CONFIG.features?.enableRemoteMovies) {
-    return resolveCatalogImages(CURATED_CATALOG);
+    return filterPublicCatalog(resolveCatalogImages(CURATED_CATALOG));
   }
 
   try {
@@ -331,12 +195,12 @@ export async function fetchMovies() {
       .order("year", { ascending: false });
 
     if (!error && Array.isArray(data) && data.length > 0) {
-      return data.map(normalizeMovie);
+      return filterPublicCatalog(data.map(normalizeMovie));
     }
   } catch (err) {
-    console.info("[db] Using curated indie catalog fallback:", err.message);
+    console.info("[db] Using Early Access catalog fallback:", err.message);
   }
-  return resolveCatalogImages(CURATED_CATALOG);
+  return filterPublicCatalog(resolveCatalogImages(CURATED_CATALOG));
 }
 
 /**

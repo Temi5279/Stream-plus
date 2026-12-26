@@ -1,6 +1,6 @@
 /* WatchStream Plus — Offline Service Worker (Network-First for HTML/CSS/JS) */
 
-const CACHE_NAME = "watchstream-plus-v27";
+const CACHE_NAME = "watchstream-plus-v28";
 
 const APP_SHELL_ASSETS = [
   "/",
@@ -19,7 +19,7 @@ const APP_SHELL_ASSETS = [
   "/cookies/",
   "/refunds/",
   "/legal/",
-  "/css/style.css?v=19",
+  "/css/style.css?v=20",
   "/js/config.js",
   "/js/analytics.js",
   "/js/pricing.js?v=4",
@@ -27,12 +27,15 @@ const APP_SHELL_ASSETS = [
   "/js/auth.js?v=3",
   "/js/db.js",
   "/js/player.js?v=13",
-  "/js/ui.js?v=23",
+  "/js/ui.js?v=24",
   "/manifest.json",
   "/assets/favicon.svg",
   "/assets/icons/icon-192.png",
   "/assets/icons/icon-512.png",
   "/assets/icons/apple-touch-icon.png",
+  "/assets/images/tears-of-steel.jpg",
+  "/assets/images/sintel.jpg",
+  "/assets/images/big-buck-bunny.jpg",
   "/assets/images/nocturne-for-two.jpg",
   "/assets/images/salt-and-glass.jpg",
   "/assets/images/the-quiet-architect.jpg",

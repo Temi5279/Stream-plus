@@ -513,7 +513,7 @@ async function attachSource(videoEl, rawUrl, { qualitySection, qualityOptionsEl,
  */
 export async function initWatchPage({ showToast }) {
   const params = new URLSearchParams(window.location.search);
-  const movieId = params.get("id") || "nocturne-for-two";
+  const movieId = params.get("id") || "tears-of-steel";
   const isTrailerMode = params.get("mode") === "trailer";
 
   // Hard gate: never load catalog metadata or video stream for signed-out visitors

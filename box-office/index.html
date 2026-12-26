@@ -15,9 +15,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../css/style.css?v=16" />
+    <link rel="stylesheet" href="../css/style.css?v=20" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="../js/ui.js?v=21"></script>
+    <script type="module" src="../js/ui.js?v=24"></script>
   </head>
   <body data-page="boxoffice" class="auth-loading">
     <div id="navbar-host"></div>
@@ -27,37 +27,34 @@
         <span class="page-kicker">Pay-Per-View Cinema</span>
         <h1 class="page-title">Box Office Premieres</h1>
         <p class="page-subtitle">
-          Limited-window independent releases in 4K. Every 48-hour rental sends revenue directly to
-          the filmmakers behind each frame.
+          Standalone independent premieres will launch here soon. Filmmakers keep 70% of net
+          revenue after taxes and payment processing fees.
         </p>
       </header>
 
       <div class="content-shell">
-        <!-- Spotlight Feature Card -->
-        <section class="spotlight-panel" aria-label="Spotlight Box Office Release">
+        <!-- Spotlight Feature Card (shown only when active Box Office releases exist) -->
+        <section
+          class="spotlight-panel"
+          id="boxoffice-spotlight"
+          aria-label="Spotlight Box Office Release"
+          hidden
+        >
           <div class="spotlight-media">
-            <img
-              id="spotlight-img"
-              src="../assets/images/nocturne-for-two.jpg"
-              alt="Featured Box Office release"
-            />
+            <img id="spotlight-img" src="" alt="" />
           </div>
           <div class="spotlight-body">
             <span class="page-kicker">Editor's Selection</span>
-            <h2 class="section-title" id="spotlight-title">Nocturne for Two</h2>
-            <p class="hero-synopsis" id="spotlight-copy">
-              When a celebrated pianist returns to her coastal hometown for one final conservatory
-              recital, an unexpected rainstorm traps her beside the architect who once reshaped the
-              city skyline.
-            </p>
+            <h2 class="section-title" id="spotlight-title"></h2>
+            <p class="hero-synopsis" id="spotlight-copy"></p>
             <div class="spotlight-price">
-              <strong id="spotlight-price">$3.99</strong>
-              <span>48-hour 4K rental window</span>
+              <strong id="spotlight-price"></strong>
+              <span>48-hour rental window</span>
             </div>
             <div class="hero-actions">
               <button type="button" class="btn btn-gold" id="spotlight-rent-btn">
                 <i data-lucide="ticket"></i>
-                <span>Rent for $3.99</span>
+                <span>Rent Premiere</span>
               </button>
               <button type="button" class="btn btn-glass" id="spotlight-trailer-btn">
                 <i data-lucide="play"></i>
@@ -67,9 +64,9 @@
           </div>
         </section>
 
-        <!-- Filter & Search -->
-        <div class="filter-bar">
-          <div class="filter-pills" role="group" aria-label="Filter Box Office films by genre">
+        <!-- Filter & Search (shown only when active Box Office releases exist) -->
+        <div class="filter-bar" id="boxoffice-filters" hidden>
+          <div class="filter-pills" id="boxoffice-genre-pills" role="group" aria-label="Filter Box Office films by genre">
             <button type="button" class="filter-pill active" data-genre-filter="all">All Genres</button>
             <button type="button" class="filter-pill" data-genre-filter="drama">Drama</button>
             <button type="button" class="filter-pill" data-genre-filter="mystery">Mystery</button>
@@ -86,8 +83,23 @@
           </div>
         </div>
 
-        <section aria-label="All Box Office Releases">
-          <div class="movie-grid" id="boxoffice-grid"></div>
+        <section aria-label="Box Office Availability">
+          <div class="box-office-empty" id="boxoffice-empty">
+            <div class="empty-icon"><i data-lucide="ticket"></i></div>
+            <h3>No Box Office premieres right now</h3>
+            <p>
+              No Box Office movies currently available — check back soon for upcoming early-access
+              indie premieres.
+            </p>
+            <p class="box-office-empty-note">Filmmakers keep 70% of net revenue.</p>
+            <div class="box-office-empty-actions">
+              <a href="../#section-included" class="btn btn-gold">
+                <i data-lucide="compass"></i>
+                <span>Explore Free Early Access Catalog</span>
+              </a>
+            </div>
+          </div>
+          <div class="movie-grid" id="boxoffice-grid" hidden></div>
         </section>
       </div>
     </main>

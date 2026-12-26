@@ -18,9 +18,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css?v=19" />
+    <link rel="stylesheet" href="css/style.css?v=20" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="js/ui.js?v=21"></script>
+    <script type="module" src="js/ui.js?v=24"></script>
     <script type="module" src="js/pricing.js?v=4"></script>
   </head>
   <body data-page="home" class="auth-loading">
@@ -335,61 +335,62 @@
 
       <!-- Authenticated Full Home Dashboard -->
       <div id="home-dashboard" class="dashboard-view" hidden>
-        <!-- Edge-to-Edge Featured Cinema Hero -->
-        <section class="hero" aria-label="Featured Premiere">
+        <!-- Edge-to-Edge Featured Early Access Hero -->
+        <section class="hero" aria-label="Featured Early Access Film">
           <div class="hero-backdrop">
             <img
               id="hero-bg-img"
-              src="assets/images/nocturne-for-two.jpg"
-              alt="Nocturne for Two"
+              src="assets/images/tears-of-steel.jpg"
+              alt="Tears of Steel"
             />
           </div>
           <div class="hero-vignette" aria-hidden="true"></div>
           <div class="hero-ambient" aria-hidden="true"></div>
 
           <div class="hero-content">
-            <div class="hero-eyebrow">
-              <span>Featured Premiere</span>
-              <span class="hero-eyebrow-sep">•</span>
+            <div class="hero-eyebrow" id="hero-eyebrow">
               <span>WatchStream Plus</span>
+              <span class="hero-eyebrow-sep">·</span>
+              <span>Early Access</span>
             </div>
-            <h1 class="hero-title" id="hero-title">Nocturne for Two</h1>
+            <h1 class="hero-title" id="hero-title">Tears of Steel</h1>
             <div class="hero-meta" id="hero-meta">
-              <span class="meta-pill">Drama</span>
-              <span class="meta-pill">2026</span>
-              <span class="meta-pill">1h 58m</span>
-              <span class="meta-pill">4K HDR</span>
-              <span class="meta-pill gold">Box Office · $3.99</span>
+              <span class="meta-pill">Sci-Fi</span>
+              <span class="meta-pill">2012</span>
+              <span class="meta-pill">12m 14s</span>
+              <span class="meta-pill">HD</span>
+              <span class="meta-pill gold">Included · Free Early Access</span>
             </div>
             <p class="hero-synopsis" id="hero-synopsis">
-              When a celebrated pianist returns to her coastal hometown for one final conservatory
-              recital, an unexpected rainstorm traps her beside the architect who once reshaped the
-              city skyline.
+              Set in a futuristic Amsterdam, a group of scientists and soldiers confront a past
+              romance tied to a robotic uprising. A landmark open sci-fi short produced by the
+              Blender Foundation and released under Creative Commons Attribution.
             </p>
             <p class="hero-director" id="hero-director">
-              Directed by <strong>Ade Okanlawon</strong> · Nigeria / France
+              Directed by <strong>Ian Hubert</strong> · Blender Foundation · CC BY
             </p>
             <div class="hero-actions">
-              <button type="button" class="btn btn-gold" id="hero-rent-btn">
-                <i data-lucide="ticket"></i>
-                <span>Rent for $3.99</span>
-              </button>
-              <button type="button" class="btn btn-glass" id="hero-trailer-btn">
+              <button type="button" class="btn btn-gold" id="hero-watch-btn">
                 <i data-lucide="play"></i>
-                <span>Watch Trailer</span>
+                <span>Watch Now</span>
               </button>
+              <a href="#section-included" class="btn btn-glass" id="hero-explore-btn">
+                <i data-lucide="compass"></i>
+                <span>Explore Catalog</span>
+              </a>
             </div>
           </div>
         </section>
 
         <!-- Curated Streaming Rows -->
         <div class="content-shell">
-          <section class="film-section" aria-labelledby="heading-included">
+          <section class="film-section" id="section-included" aria-labelledby="heading-included">
             <div class="section-head">
               <div>
                 <h2 class="section-title" id="heading-included">Included with Plus</h2>
                 <p class="section-subtitle">
-                  Watch instantly with your account — zero rentals, zero ads.
+                  Playable Blender Open Movies (Blender Foundation · CC BY) — free during Early
+                  Access with zero ads and no price tags.
                 </p>
               </div>
               <div class="row-controls">
@@ -418,67 +419,35 @@
             </div>
           </section>
 
-          <section class="film-section" aria-labelledby="heading-indie">
-            <div class="section-head">
-              <div>
-                <h2 class="section-title" id="heading-indie">Curated Indie Selection</h2>
-                <p class="section-subtitle">
-                  Handpicked arthouse features and documentaries streaming now.
-                </p>
-              </div>
-              <div class="row-controls">
-                <button
-                  type="button"
-                  class="icon-glass-btn"
-                  data-row-scroll="prev"
-                  data-row-target="row-indie"
-                  aria-label="Scroll Indie Selection left"
-                >
-                  <i data-lucide="chevron-left"></i>
-                </button>
-                <button
-                  type="button"
-                  class="icon-glass-btn"
-                  data-row-scroll="next"
-                  data-row-target="row-indie"
-                  aria-label="Scroll Indie Selection right"
-                >
-                  <i data-lucide="chevron-right"></i>
-                </button>
-              </div>
-            </div>
-            <div class="row-wrapper">
-              <div class="movie-row" id="row-indie"></div>
-            </div>
-          </section>
-
-          <section class="film-section" aria-labelledby="heading-box-office">
+          <section class="film-section" id="section-box-office" aria-labelledby="heading-box-office">
             <div class="section-head">
               <div>
                 <h2 class="section-title" id="heading-box-office">Box Office Premieres</h2>
                 <p class="section-subtitle">
-                  Direct-from-festival 4K rentals supporting independent filmmakers.
+                  Standalone independent premieres coming soon. Filmmakers keep 70% of net revenue.
                 </p>
               </div>
               <div class="row-controls">
-                <button
-                  type="button"
-                  class="icon-glass-btn"
-                  data-row-scroll="prev"
-                  data-row-target="row-box-office"
-                  aria-label="Scroll Box Office left"
-                >
-                  <i data-lucide="chevron-left"></i>
-                </button>
-                <button
-                  type="button"
-                  class="icon-glass-btn"
-                  data-row-scroll="next"
-                  data-row-target="row-box-office"
-                  aria-label="Scroll Box Office right"
-                >
-                  <i data-lucide="chevron-right"></i>
-                </button>
+                <div class="row-controls" id="box-office-row-arrows" hidden>
+                  <button
+                    type="button"
+                    class="icon-glass-btn"
+                    data-row-scroll="prev"
+                    data-row-target="row-box-office"
+                    aria-label="Scroll Box Office left"
+                  >
+                    <i data-lucide="chevron-left"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-glass-btn"
+                    data-row-scroll="next"
+                    data-row-target="row-box-office"
+                    aria-label="Scroll Box Office right"
+                  >
+                    <i data-lucide="chevron-right"></i>
+                  </button>
+                </div>
                 <a href="box-office/" class="section-link">
                   <span>View all</span>
                   <i data-lucide="arrow-right"></i>
@@ -486,7 +455,15 @@
               </div>
             </div>
             <div class="row-wrapper">
-              <div class="movie-row" id="row-box-office"></div>
+              <div class="movie-row" id="row-box-office" hidden></div>
+              <div class="box-office-empty" id="box-office-empty">
+                <div class="empty-icon"><i data-lucide="ticket"></i></div>
+                <h3>No Box Office premieres right now</h3>
+                <p>
+                  Early-access independent premieres will appear here soon. Filmmakers keep 70% of
+                  net revenue.
+                </p>
+              </div>
             </div>
           </section>
         </div>

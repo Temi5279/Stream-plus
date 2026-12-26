@@ -5075,3 +5075,44 @@ body[data-page="home"].is-unauthenticated .nav-pricing-link {
   }
 }
 
+/* ── Early Access Attribution & Box Office Empty State ────────────────────── */
+.card-credit {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--champagne-gold-bright);
+  opacity: 0.86;
+  letter-spacing: 0.01em;
+}
+
+.box-office-empty {
+  width: 100%;
+  padding: clamp(40px, 5vw, 56px) clamp(24px, 4vw, 40px);
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(16, 19, 28, 0.72), rgba(10, 12, 18, 0.82));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-glass);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.box-office-empty .empty-icon {
+  color: var(--champagne-gold-bright);
+  background: var(--champagne-gold-soft);
+  border-color: var(--champagne-gold-border);
+}
+
+.box-office-empty-note {
+  font-size: 0.82rem;
+  color: var(--champagne-gold-bright);
+  opacity: 0.9;
+}
+
+.box-office-empty-actions {
+  margin-top: 6px;
+}
