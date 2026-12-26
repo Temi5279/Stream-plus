@@ -4242,10 +4242,11 @@ body[data-page="home"].is-unauthenticated .nav-pricing-link {
 
 .pricing-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
   align-items: stretch;
-  margin-top: 12px;
+  max-width: 900px;
+  margin: 12px auto 0;
 }
 
 .pricing-card {
@@ -4328,13 +4329,25 @@ body[data-page="home"].is-unauthenticated .nav-pricing-link {
   color: var(--text-muted);
 }
 
+.pricing-price-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 .pricing-price-row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 7px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pricing-price-sub {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-muted);
 }
 
 .pricing-prefix {
