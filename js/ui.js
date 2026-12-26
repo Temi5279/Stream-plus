@@ -315,10 +315,12 @@ export function renderFooter() {
             <span class="brand-plus">Plus</span>
           </a>
           <div class="footer-links">
-            <a href="${appPath("")}">Home</a>
-            <a href="${appPath("box-office/")}">Box Office</a>
-            <a href="${appPath("library/")}">My Library</a>
-            <a href="${appPath("auth/")}">Account</a>
+            <div class="footer-app-links">
+              <a href="${appPath("")}">Home</a>
+              <a href="${appPath("box-office/")}">Box Office</a>
+              <a href="${appPath("library/")}">My Library</a>
+              <a href="${appPath("auth/")}">Account</a>
+            </div>
             <button type="button" class="footer-install-btn" id="footer-install-btn" hidden>
               <i data-lucide="download"></i>
               <span>Install App</span>
