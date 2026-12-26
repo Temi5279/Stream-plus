@@ -40,14 +40,21 @@ export function buildAuthRedirectUrl(target) {
 }
 
 /**
- * Enforce authentication on protected pages (e.g. /library/).
- * Redirects unauthenticated visitors to /auth/ while preserving ?redirect=.
+ * Immediately redirect a signed-out visitor to the public Landing Page (/).
+ */
+export function redirectToLanding() {
+  window.location.replace(appPath(""));
+}
+
+/**
+ * Enforce authentication on protected pages (e.g. /library/, /box-office/, /watch/).
+ * Redirects unauthenticated visitors to the Landing Page (/).
  * @returns {Promise<import('@supabase/supabase-js').Session | null>}
  */
 export async function requireAuth() {
   const session = await getActiveSession();
-  if (!session) {
-    window.location.replace(buildAuthRedirectUrl());
+  if (!session?.user) {
+    redirectToLanding();
     return null;
   }
   return session;
@@ -91,16 +98,16 @@ export function sanitizeRedirectTarget(raw) {
 export async function checkPlaybackGuard(movie) {
   const session = await getActiveSession();
 
+  if (!session?.user) {
+    return { allowed: false, reason: "auth_required", session: null };
+  }
+
   if (!movie) {
     return { allowed: false, reason: "not_found", session };
   }
 
   if (!movie.isBoxOffice) {
     return { allowed: true, reason: "included", session };
-  }
-
-  if (!session) {
-    return { allowed: false, reason: "auth_required", session: null };
   }
 
   const rented = await hasRentalAccess(session.user.id, movie.id);

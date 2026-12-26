@@ -18,12 +18,12 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css?v=12" />
+    <link rel="stylesheet" href="css/style.css?v=13" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="js/ui.js?v=11"></script>
-    <script type="module" src="js/pricing.js?v=3"></script>
+    <script type="module" src="js/ui.js?v=12"></script>
+    <script type="module" src="js/pricing.js?v=4"></script>
   </head>
-  <body data-page="home">
+  <body data-page="home" class="auth-loading">
     <div id="navbar-host"></div>
 
     <main id="home-main">
@@ -71,8 +71,8 @@
                 <i data-lucide="log-in"></i>
                 <span>Sign In</span>
               </a>
-              <a href="box-office/" class="landing-text-link">
-                <span>Preview Box Office</span>
+              <a href="#pricing" class="landing-text-link">
+                <span>View Plans</span>
                 <i data-lucide="chevron-right"></i>
               </a>
             </div>
@@ -80,42 +80,6 @@
         </section>
 
         <div class="content-shell landing-shell">
-          <!-- Preview Carousel -->
-          <section class="film-section landing-section" aria-labelledby="heading-preview">
-            <div class="section-head">
-              <div>
-                <span class="page-kicker">Now Showing</span>
-                <h2 class="section-title" id="heading-preview">Preview the Catalog</h2>
-                <p class="section-subtitle">
-                  Festival standouts, arthouse features, and documentaries — watch trailers free.
-                </p>
-              </div>
-              <div class="row-controls">
-                <button
-                  type="button"
-                  class="icon-glass-btn"
-                  data-row-scroll="prev"
-                  data-row-target="row-preview"
-                  aria-label="Scroll preview left"
-                >
-                  <i data-lucide="chevron-left"></i>
-                </button>
-                <button
-                  type="button"
-                  class="icon-glass-btn"
-                  data-row-scroll="next"
-                  data-row-target="row-preview"
-                  aria-label="Scroll preview right"
-                >
-                  <i data-lucide="chevron-right"></i>
-                </button>
-              </div>
-            </div>
-            <div class="row-wrapper">
-              <div class="movie-row" id="row-preview"></div>
-            </div>
-          </section>
-
           <!-- 3-Card Value Grid -->
           <section class="landing-section" aria-labelledby="heading-values">
             <div class="landing-section-head">
@@ -280,12 +244,12 @@
                 </ul>
 
                 <a
-                  href="box-office/"
+                  href="auth/?mode=signup&amp;redirect=box-office%2F"
                   class="btn btn-glass btn-block pricing-cta"
                   data-plan="box_office"
                   data-pricing-cta
                 >
-                  <span>Browse Box Office</span>
+                  <span>Sign Up to Rent</span>
                   <i data-lucide="ticket"></i>
                 </a>
               </article>

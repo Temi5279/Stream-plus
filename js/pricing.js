@@ -46,8 +46,8 @@ export const PRICING_CONFIG = {
       global: { prefix: "From", amount: "$4.99", period: "/ film" },
       emerging: { prefix: "From", amount: "$2.99", period: "/ film" },
       checkoutUrls: {
-        global: "box-office/",
-        emerging: "box-office/",
+        global: "auth/?mode=signup&redirect=box-office%2F",
+        emerging: "auth/?mode=signup&redirect=box-office%2F",
       },
     },
   },

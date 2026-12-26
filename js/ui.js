@@ -19,7 +19,12 @@ import {
   getPlaybackProgressMap,
 } from "./db.js";
 import { bindNavbarSessionSync, initAuthPage, signOutUser } from "./auth.js?v=2";
-import { getActiveSession, requireAuth, buildAuthRedirectUrl } from "./guard.js";
+import {
+  getActiveSession,
+  requireAuth,
+  redirectToLanding,
+  buildAuthRedirectUrl,
+} from "./guard.js";
 import { initWatchPage } from "./player.js?v=3";
 import {
   initAnalytics,
@@ -190,6 +195,32 @@ function initOfflineIndicator() {
 
 /* ── Shared Chrome: Navbar, Mobile Bottom Bar & Footer ────────────────────── */
 
+const PROTECTED_PAGES = new Set(["boxoffice", "library", "watch"]);
+
+function ensureAuthLoader() {
+  let loader = document.getElementById("auth-gate-loader");
+  if (!loader) {
+    loader = document.createElement("div");
+    loader.id = "auth-gate-loader";
+    loader.className = "auth-gate-loader";
+    loader.setAttribute("role", "status");
+    loader.setAttribute("aria-live", "polite");
+    loader.setAttribute("aria-label", "Loading WatchStream Plus");
+    loader.innerHTML = `<span class="auth-gate-spinner" aria-hidden="true"></span>`;
+    document.body.appendChild(loader);
+  }
+  return loader;
+}
+
+function setAuthLoading(isLoading) {
+  document.body.classList.toggle("auth-loading", isLoading);
+  if (isLoading) {
+    ensureAuthLoader();
+  } else {
+    document.getElementById("auth-gate-loader")?.remove();
+  }
+}
+
 function applyAuthChromeState(session) {
   const signedIn = Boolean(session?.user);
   document.body.classList.toggle("is-authenticated", signedIn);
@@ -261,6 +292,7 @@ export function renderNavbar(activePage = "home") {
   onScroll();
 
   if (
+    !document.body.classList.contains("auth-loading") &&
     !document.body.classList.contains("is-authenticated") &&
     !document.body.classList.contains("is-unauthenticated")
   ) {
@@ -692,37 +724,15 @@ function wireRowControls() {
 async function initHomePage(session) {
   const landingEl = document.getElementById("home-landing");
   const dashboardEl = document.getElementById("home-dashboard");
-  const movies = await fetchMovies();
 
   if (!session?.user) {
-    if (landingEl) landingEl.hidden = false;
+    // Strictly hide dashboard and never fetch catalog or render movie cards when signed out
     if (dashboardEl) dashboardEl.hidden = true;
-
-    // Preview Carousel (shows all featured indie features, documentaries, and Box Office premieres)
-    const previewRow = document.getElementById("row-preview");
-    if (previewRow) {
-      previewRow.innerHTML = "";
-      movies.forEach((movie) => {
-        const card = createMovieCard(movie, {
-          isRented: false,
-          progressPercent: 0,
-          session: null,
-        });
-        card.addEventListener(
-          "click",
-          (e) => {
-            e.stopImmediatePropagation();
-            if (movie.isBoxOffice) {
-              openRentalModal(movie, null);
-            } else {
-              openTrailerModal(movie);
-            }
-          },
-          true
-        );
-        previewRow.appendChild(card);
-      });
-    }
+    ["row-included", "row-indie", "row-box-office"].forEach((id) => {
+      const row = document.getElementById(id);
+      if (row) row.innerHTML = "";
+    });
+    if (landingEl) landingEl.hidden = false;
 
     const emailForm = document.getElementById("landing-email-form");
     const emailInput = document.getElementById("landing-email-input");
@@ -737,10 +747,11 @@ async function initHomePage(session) {
       });
     }
 
-    wireRowControls();
     window.lucide?.createIcons?.();
     return;
   }
+
+  const movies = await fetchMovies();
 
   // Authenticated: reveal full Home Dashboard
   if (landingEl) landingEl.hidden = true;
@@ -1106,17 +1117,45 @@ function initLegalPage() {
 
 async function bootstrap() {
   const page = document.body.dataset.page || "home";
+  const isProtectedPage = PROTECTED_PAGES.has(page);
+
   initAnalytics();
   initPWASetup();
+
+  if (isProtectedPage || page === "home") {
+    setAuthLoading(true);
+  }
+
+  // Wait for Supabase Auth initialization before deciding whether to render or redirect
+  const session = await getActiveSession();
+
+  // Strictly block signed-out visitors from every protected app route (zero flash/cards/player/bottom nav)
+  if (isProtectedPage && !session?.user) {
+    document.getElementById("mobile-bottom-nav")?.remove();
+    const mainEl = document.querySelector("main");
+    if (mainEl) mainEl.innerHTML = "";
+    redirectToLanding();
+    return;
+  }
+
+  applyAuthChromeState(session);
   renderNavbar(page);
   renderFooter();
-  showConsentBanner();
-
-  const session = await bindNavbarSessionSync();
-  applyAuthChromeState(session);
+  await bindNavbarSessionSync();
   renderMobileBottomNav(page, session);
+  showConsentBanner();
+  setAuthLoading(false);
 
   supabase.auth.onAuthStateChange((event, nextSession) => {
+    if (isProtectedPage && !nextSession?.user) {
+      setAuthLoading(true);
+      document.getElementById("mobile-bottom-nav")?.remove();
+      const mainEl = document.querySelector("main");
+      if (mainEl) mainEl.innerHTML = "";
+      redirectToLanding();
+      return;
+    }
+
     applyAuthChromeState(nextSession);
     renderMobileBottomNav(page, nextSession);
     if (page === "home" && event !== "INITIAL_SESSION") {

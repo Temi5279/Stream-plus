@@ -32,6 +32,12 @@ app.use((req, res, next) => {
     const qs = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : "";
     return res.redirect(302, `/${seg}/${qs}`);
   }
+  if (seg === "home" || seg === "browse") {
+    return res.redirect(302, "/");
+  }
+  if (seg === "profile") {
+    return res.redirect(302, "/library/");
+  }
   next();
 });
 

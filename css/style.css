@@ -2802,12 +2802,57 @@ select:focus-visible {
   }
 }
 
+/* ── Auth Loading Gate (Prevents Flashes Before Session Resolves) ─────────── */
+body.auth-loading {
+  overflow: hidden;
+  background: var(--bg-obsidian, #07080c);
+}
+
+body.auth-loading #navbar-host,
+body.auth-loading main,
+body.auth-loading #footer-host,
+body.auth-loading .mobile-bottom-nav,
+body.auth-loading .consent-banner {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.auth-gate-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-obsidian, #07080c);
+}
+
+.auth-gate-spinner {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.12);
+  border-top-color: var(--champagne-gold, #d4af37);
+  animation: authGateSpin 0.8s linear infinite;
+}
+
+@keyframes authGateSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ── Logged-Out Minimal Navigation State ──────────────────────────────────── */
 body.is-unauthenticated .nav-links {
   display: none !important;
 }
 
 body.is-unauthenticated .mobile-bottom-nav {
+  display: none !important;
+}
+
+body.is-unauthenticated #home-dashboard {
   display: none !important;
 }
 

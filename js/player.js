@@ -240,6 +240,13 @@ export async function initWatchPage({ showToast }) {
   const movieId = params.get("id") || "nocturne-for-two";
   const isTrailerMode = params.get("mode") === "trailer";
 
+  // Hard gate: never load catalog metadata or video stream for signed-out visitors
+  const activeSession = await checkPlaybackGuard(null);
+  if (!activeSession.session?.user) {
+    window.location.replace(appPath(""));
+    return;
+  }
+
   const movie = await fetchMovieById(movieId);
   if (!movie) {
     document.getElementById("watch-title").textContent = "Film not found";
