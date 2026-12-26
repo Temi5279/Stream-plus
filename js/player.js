@@ -91,12 +91,6 @@ function extractMediaFolder(streamUrl) {
   }
 }
 
-function createTokenAuthError(message, details = {}) {
-  const err = new Error(message);
-  err.tokenDetails = details;
-  return err;
-}
-
 /**
  * Retrieve a fresh Supabase session right before authorizing /_token.
  * Calls supabase.auth.getSession() first; if missing, expired, or forceRefresh=true,
@@ -140,50 +134,21 @@ async function getFreshSessionInfo({ forceRefresh = false } = {}) {
  */
 async function requestSignedMediaCookie(folder, hasRetried = false) {
   const tokenUrl = `${MEDIA_TOKEN_ENDPOINT}?folder=${encodeURIComponent(folder)}`;
-  const { accessToken, isExpired } = await getFreshSessionInfo({
+  const { accessToken } = await getFreshSessionInfo({
     forceRefresh: hasRetried,
   });
 
-  const hasToken = Boolean(accessToken);
-  console.info("[player] Calling /_token", {
-    folder,
-    tokenSent: hasToken ? "YES" : "NO",
-    tokenExpired: isExpired ? "YES" : "NO",
+  if (!accessToken) {
+    throw new Error("Sign in required to authorize stream playback.");
+  }
+
+  const response = await fetch(tokenUrl, {
+    method: "GET",
+    credentials: "include",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
   });
-
-  if (!hasToken) {
-    throw createTokenAuthError("Sign in required to authorize stream playback.", {
-      folder,
-      tokenUrl,
-      tokenSent: false,
-      tokenExpired: isExpired,
-      status: "NO_ACCESS_TOKEN",
-      body: "No active Supabase session access token found after refresh.",
-      networkError: "",
-    });
-  }
-
-  let response;
-  try {
-    response = await fetch(tokenUrl, {
-      method: "GET",
-      credentials: "include",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-  } catch (networkErr) {
-    const msg = networkErr?.message || String(networkErr);
-    throw createTokenAuthError(`Network error calling /_token: ${msg}`, {
-      folder,
-      tokenUrl,
-      tokenSent: hasToken,
-      tokenExpired: isExpired,
-      status: "NETWORK_ERROR",
-      body: `Fetch failed: ${msg}`,
-      networkError: msg,
-    });
-  }
 
   // If Worker rejected an expired/rotated JWT with 401, refresh the session once and retry
   if (response.status === 401 && !hasRetried) {
@@ -191,21 +156,7 @@ async function requestSignedMediaCookie(folder, hasRetried = false) {
   }
 
   if (!response.ok) {
-    let bodyText = "";
-    try {
-      bodyText = await response.text();
-    } catch {
-      bodyText = "(Could not read response body)";
-    }
-    throw createTokenAuthError(`Stream authorization failed (${response.status}).`, {
-      folder,
-      tokenUrl,
-      tokenSent: hasToken,
-      tokenExpired: isExpired,
-      status: `${response.status}${response.statusText ? ` ${response.statusText}` : ""}`,
-      body: bodyText.trim() || "(empty response body)",
-      networkError: "",
-    });
+    throw new Error(`Stream authorization failed (${response.status}).`);
   }
 }
 
@@ -217,64 +168,90 @@ function clearTokenError() {
 }
 
 /**
- * Clean authorization error overlay with optional diagnostic details and Retry button.
- * Cleared automatically as soon as /_token succeeds.
+ * Clean, friendly authorization error card with a Retry Playback button.
  */
-function renderTokenDebugError(details = {}, onRetry = null) {
+function renderTokenAuthError(onRetry = null) {
   const gate = document.getElementById("player-gate");
   if (!gate) return;
 
-  gate.innerHTML = "";
+  gate.innerHTML = `
+    <div class="gate-icon">
+      <i data-lucide="alert-circle"></i>
+    </div>
+    <h2>Unable to start playback</h2>
+    <p>We couldn't authorize this stream right now. Please check your connection and try again.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-gold" id="gate-retry-btn">
+        <i data-lucide="refresh-cw"></i>
+        <span>Retry Playback</span>
+      </button>
+    </div>
+  `;
   gate.classList.remove("hidden");
-
-  const heading = document.createElement("h2");
-  heading.textContent = "Unable to authorize stream playback. Please try again.";
-  gate.appendChild(heading);
-
-  const box = document.createElement("div");
-  box.className = "token-debug-box";
-  box.setAttribute("role", "alert");
-
-  const addRow = (label, value, isPre = false) => {
-    const row = document.createElement("div");
-    row.className = "token-debug-row";
-    const labelEl = document.createElement("span");
-    labelEl.className = "token-debug-label";
-    labelEl.textContent = label;
-    const valEl = document.createElement(isPre ? "pre" : "code");
-    valEl.className = isPre ? "token-debug-body" : "token-debug-value";
-    valEl.textContent = value;
-    row.appendChild(labelEl);
-    row.appendChild(valEl);
-    box.appendChild(row);
-  };
-
-  addRow("Token sent", details.tokenSent ? "YES" : "NO");
-  addRow("Token expired", details.tokenExpired ? "YES" : "NO");
-  addRow("Folder sent", details.folder || "(empty)");
-  addRow(
-    details.networkError ? "Fetch / Network Error" : "HTTP Status",
-    details.networkError || String(details.status || "Unknown")
-  );
-  addRow("Response Body", String(details.body ?? "(empty)"), true);
-
-  gate.appendChild(box);
+  window.lucide?.createIcons?.();
 
   if (typeof onRetry === "function") {
-    const actions = document.createElement("div");
-    actions.className = "modal-actions";
-    const retryBtn = document.createElement("button");
-    retryBtn.type = "button";
-    retryBtn.className = "btn btn-gold btn-sm";
-    retryBtn.textContent = "Retry Playback";
-    retryBtn.addEventListener("click", () => {
-      retryBtn.disabled = true;
-      retryBtn.textContent = "Retrying…";
+    document.getElementById("gate-retry-btn")?.addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.innerHTML = `<span>Retrying…</span>`;
       onRetry();
     });
-    actions.appendChild(retryBtn);
-    gate.appendChild(actions);
   }
+}
+
+const ADMIN_EMAILS = new Set(["temiloluwa809@gmail.com"]);
+
+function isAdminUser(user) {
+  if (!user) return false;
+  const email = String(user.email || "").trim().toLowerCase();
+  const appRole = String(user.app_metadata?.role || "").trim().toLowerCase();
+  const userRole = String(user.user_metadata?.role || "").trim().toLowerCase();
+  return appRole === "admin" || userRole === "admin" || ADMIN_EMAILS.has(email);
+}
+
+function renderAdminTelemetryCard(user) {
+  const detailsEl = document.getElementById("watch-details");
+  const card = document.getElementById("telemetry-card");
+  if (!card) return;
+
+  if (!isAdminUser(user)) {
+    card.innerHTML = "";
+    card.hidden = true;
+    detailsEl?.classList.remove("has-telemetry");
+    return;
+  }
+
+  card.innerHTML = `
+    <h3>
+      <i data-lucide="activity"></i>
+      <span>Watch-Time Telemetry</span>
+    </h3>
+    <div class="telemetry-row">
+      <span>Table</span>
+      <strong>watch_logs</strong>
+    </div>
+    <div class="telemetry-row">
+      <span>video_id</span>
+      <strong id="telemetry-video-id">—</strong>
+    </div>
+    <div class="telemetry-row">
+      <span>creator_id</span>
+      <strong id="telemetry-creator-id">—</strong>
+    </div>
+    <div class="telemetry-row">
+      <span>Pending Batch</span>
+      <strong id="telemetry-session-sec">0s</strong>
+    </div>
+    <div class="telemetry-row">
+      <span>Session Total</span>
+      <strong id="telemetry-total-sec">0s</strong>
+    </div>
+    <div class="telemetry-status" id="telemetry-status">Initializing telemetry engine…</div>
+  `;
+  card.hidden = false;
+  detailsEl?.classList.add("has-telemetry");
+  window.lucide?.createIcons?.();
 }
 
 function startTokenRefresh(folder) {
@@ -453,17 +430,11 @@ async function attachSource(videoEl, rawUrl, { qualitySelect, showToast } = {}) 
       clearTokenError();
       startTokenRefresh(folder);
     } catch (err) {
-      const details = err?.tokenDetails || {
-        folder,
-        status: "UNKNOWN_ERROR",
-        body: err?.message || String(err),
-        networkError: err?.message || "",
-      };
-      console.warn("[player] Stream token request failed:", details);
-      renderTokenDebugError(details, () => {
+      console.warn("[player] Stream token request failed:", err?.message || err);
+      renderTokenAuthError(() => {
         attachSource(videoEl, rawUrl, { qualitySelect, showToast });
       });
-      showToast?.("Unable to authorize stream playback. Please try again.", "error");
+      showToast?.("Unable to start playback. Please try again.", "error");
       return null;
     }
   } else {
@@ -529,6 +500,9 @@ export async function initWatchPage({ showToast }) {
   // Update page metadata & details
   document.title = `${movie.title} — WatchStream Plus`;
   populateFilmDetails(movie, isTrailerMode);
+
+  // Render visible Watch-Time Telemetry panel only for admin; background tracking stays active for all users
+  renderAdminTelemetryCard(activeSession.session.user);
 
   const shell = document.getElementById("player-shell");
   const video = document.getElementById("ws-video");

@@ -15,9 +15,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../css/style.css?v=14" />
+    <link rel="stylesheet" href="../css/style.css?v=15" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="../js/ui.js?v=18"></script>
+    <script type="module" src="../js/ui.js?v=19"></script>
   </head>
   <body data-page="watch" class="auth-loading">
     <div id="navbar-host"></div>
@@ -125,8 +125,8 @@
         </div>
       </section>
 
-      <!-- Film Metadata + Live Telemetry Panel -->
-      <section class="watch-details">
+      <!-- Film Metadata (Admin-only Telemetry Panel rendered dynamically) -->
+      <section class="watch-details" id="watch-details">
         <div class="watch-info-card">
           <div class="watch-title-row">
             <h1 class="watch-title" id="watch-title">Loading film…</h1>
@@ -137,33 +137,12 @@
           <div class="watch-credits" id="watch-credits"></div>
         </div>
 
-        <aside class="telemetry-card" aria-label="Watch-time telemetry monitor">
-          <h3>
-            <i data-lucide="activity"></i>
-            <span>Watch-Time Telemetry</span>
-          </h3>
-          <div class="telemetry-row">
-            <span>Table</span>
-            <strong>watch_logs</strong>
-          </div>
-          <div class="telemetry-row">
-            <span>video_id</span>
-            <strong id="telemetry-video-id">—</strong>
-          </div>
-          <div class="telemetry-row">
-            <span>creator_id</span>
-            <strong id="telemetry-creator-id">—</strong>
-          </div>
-          <div class="telemetry-row">
-            <span>Pending Batch</span>
-            <strong id="telemetry-session-sec">0s</strong>
-          </div>
-          <div class="telemetry-row">
-            <span>Session Total</span>
-            <strong id="telemetry-total-sec">0s</strong>
-          </div>
-          <div class="telemetry-status" id="telemetry-status">Initializing telemetry engine…</div>
-        </aside>
+        <aside
+          class="telemetry-card"
+          id="telemetry-card"
+          hidden
+          aria-label="Watch-time telemetry monitor"
+        ></aside>
       </section>
     </main>
 

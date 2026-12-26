@@ -1534,12 +1534,20 @@ select:focus-visible {
   background: rgba(212, 175, 55, 0.12);
 }
 
-/* Watch Details & Telemetry Panel */
+/* Watch Details & Admin-Only Telemetry Panel */
 .watch-details {
   display: grid;
-  grid-template-columns: 1.45fr 0.75fr;
+  grid-template-columns: 1fr;
   gap: 28px;
   margin-top: 28px;
+}
+
+.watch-details.has-telemetry {
+  grid-template-columns: 1.45fr 0.75fr;
+}
+
+.telemetry-card[hidden] {
+  display: none;
 }
 
 .watch-info-card,
@@ -2582,7 +2590,8 @@ select:focus-visible {
   }
 
   .spotlight-panel,
-  .watch-details {
+  .watch-details,
+  .watch-details.has-telemetry {
     grid-template-columns: 1fr;
   }
 
@@ -4478,46 +4487,3 @@ body[data-page="home"].is-unauthenticated .nav-pricing-link {
   color: var(--status-danger);
 }
 
-/* Temporary /_token error diagnostic overlay */
-.token-debug-box {
-  width: min(100%, 560px);
-  margin-top: 12px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: rgba(12, 14, 22, 0.92);
-  border: 1px solid rgba(239, 68, 68, 0.42);
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-sizing: border-box;
-  max-height: 55%;
-  overflow-y: auto;
-}
-
-.token-debug-row {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.token-debug-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #fca5a5;
-}
-
-.token-debug-value,
-.token-debug-body {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: #f8fafc;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  margin: 0;
-  white-space: pre-wrap;
-}
