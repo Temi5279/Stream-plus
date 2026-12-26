@@ -229,6 +229,9 @@ export function renderNavbar(activePage = "home") {
         </div>
 
         <div class="nav-actions">
+          <a href="${appPath("#pricing")}" class="nav-pricing-link" id="nav-pricing-link">
+            Pricing
+          </a>
           <button
             type="button"
             class="nav-install-btn"

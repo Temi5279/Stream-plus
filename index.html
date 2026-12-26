@@ -18,9 +18,10 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css?v=4" />
+    <link rel="stylesheet" href="css/style.css?v=5" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="js/ui.js?v=4"></script>
+    <script type="module" src="js/ui.js?v=5"></script>
+    <script type="module" src="js/pricing.js?v=1"></script>
   </head>
   <body data-page="home">
     <div id="navbar-host"></div>
@@ -158,6 +159,153 @@
                 </p>
               </article>
             </div>
+          </section>
+
+          <!-- Pricing & Plans -->
+          <section
+            id="pricing"
+            class="landing-section pricing-section"
+            data-tier="emerging"
+            aria-labelledby="heading-pricing"
+          >
+            <div class="landing-section-head pricing-head">
+              <span class="page-kicker">Pricing &amp; Plans</span>
+              <h2 class="landing-section-title" id="heading-pricing">
+                Simple, honest pricing for real cinema.
+              </h2>
+              <p class="pricing-subtitle">
+                Start with a monthly pass for the full library, or rent standalone 4K premieres
+                whenever you like. Zero ads on every plan.
+              </p>
+
+              <div class="pricing-region-bar" id="pricing-region-bar" role="status" aria-live="polite">
+                <span class="pricing-region-info">
+                  <i data-lucide="globe"></i>
+                  <span id="pricing-region-label">Regional emerging market pricing (USD)</span>
+                </span>
+                <span class="pricing-region-sep" aria-hidden="true">•</span>
+                <button
+                  type="button"
+                  class="pricing-tier-toggle"
+                  id="pricing-tier-toggle"
+                  aria-label="Preview global pricing"
+                >
+                  Switch to global pricing
+                </button>
+              </div>
+            </div>
+
+            <div class="pricing-grid">
+              <!-- Plus Standard -->
+              <article class="pricing-card" data-plan="standard">
+                <div class="pricing-card-head">
+                  <span class="pricing-tier-kicker">Solo / Mobile-first</span>
+                  <h3 class="pricing-plan-name">Plus Standard</h3>
+                  <p class="pricing-plan-desc">
+                    Everything you need for uninterrupted indie cinema on your favorite screen.
+                  </p>
+                </div>
+
+                <div class="pricing-price-row">
+                  <span class="pricing-amount" data-price-amount>$2.99</span>
+                  <span class="pricing-period" data-price-period>/ mo</span>
+                </div>
+
+                <ul class="pricing-features">
+                  <li><i data-lucide="check"></i><span>Full Included Plus Library (Zero Ads)</span></li>
+                  <li><i data-lucide="check"></i><span>1080p Full HD streaming</span></li>
+                  <li><i data-lucide="check"></i><span>1 active stream</span></li>
+                  <li><i data-lucide="check"></i><span>Offline PWA watchlist &amp; watch-progress sync</span></li>
+                  <li><i data-lucide="check"></i><span>Access to rent Box Office titles</span></li>
+                </ul>
+
+                <a
+                  href="auth/?mode=signup&amp;plan=standard&amp;tier=emerging"
+                  class="btn btn-glass btn-block pricing-cta"
+                  data-plan="standard"
+                  data-pricing-cta
+                >
+                  <span>Choose Standard</span>
+                  <i data-lucide="arrow-right"></i>
+                </a>
+              </article>
+
+              <!-- Plus Cinema (Best Value) -->
+              <article class="pricing-card featured" data-plan="cinema">
+                <span class="pricing-best-badge">Best Value</span>
+                <div class="pricing-card-head">
+                  <span class="pricing-tier-kicker gold">4K Home Screening</span>
+                  <h3 class="pricing-plan-name">Plus Cinema</h3>
+                  <p class="pricing-plan-desc">
+                    Our full dark-room experience with 4K HDR, multiple screens, and premiere perks.
+                  </p>
+                </div>
+
+                <div class="pricing-price-row">
+                  <span class="pricing-amount" data-price-amount>$4.99</span>
+                  <span class="pricing-period" data-price-period>/ mo</span>
+                </div>
+
+                <ul class="pricing-features">
+                  <li><i data-lucide="check"></i><span>Everything in Plus Standard</span></li>
+                  <li><i data-lucide="check"></i><span>4K HDR streaming (where available)</span></li>
+                  <li><i data-lucide="check"></i><span>Up to 3 simultaneous screens</span></li>
+                  <li><i data-lucide="check"></i><span>Priority access to new indie additions</span></li>
+                  <li><i data-lucide="check"></i><span>Discounted Box Office rentals</span></li>
+                </ul>
+
+                <a
+                  href="auth/?mode=signup&amp;plan=cinema&amp;tier=emerging"
+                  class="btn btn-gold btn-block pricing-cta"
+                  data-plan="cinema"
+                  data-pricing-cta
+                >
+                  <span>Choose Cinema</span>
+                  <i data-lucide="arrow-right"></i>
+                </a>
+              </article>
+
+              <!-- Box Office (Standalone Rental) -->
+              <article class="pricing-card" data-plan="box_office">
+                <div class="pricing-card-head">
+                  <span class="pricing-tier-kicker">No subscription required</span>
+                  <h3 class="pricing-plan-name">Box Office</h3>
+                  <p class="pricing-plan-desc">
+                    Standalone pay-per-view rental for new releases and festival standouts.
+                  </p>
+                </div>
+
+                <div class="pricing-price-row">
+                  <span class="pricing-amount" data-price-amount>$2.99</span>
+                  <span class="pricing-period" data-price-period>/ film</span>
+                </div>
+
+                <ul class="pricing-features">
+                  <li><i data-lucide="check"></i><span>No monthly subscription needed</span></li>
+                  <li><i data-lucide="check"></i><span>48-hour unlimited streaming once playback starts</span></li>
+                  <li><i data-lucide="check"></i><span>Up to 4K HDR quality</span></li>
+                  <li><i data-lucide="check"></i><span>Zero ads</span></li>
+                </ul>
+
+                <a
+                  href="box-office/"
+                  class="btn btn-glass btn-block pricing-cta"
+                  data-plan="box_office"
+                  data-pricing-cta
+                >
+                  <span>Browse Box Office</span>
+                  <i data-lucide="ticket"></i>
+                </a>
+              </article>
+            </div>
+
+            <p class="pricing-trust-note">
+              <i data-lucide="heart-handshake" aria-hidden="true"></i>
+              <span>
+                70% of net revenue after taxes and payment processing fees goes directly to
+                independent filmmakers &amp; creators.
+              </span>
+            </p>
           </section>
 
           <!-- FAQ Accordion -->
