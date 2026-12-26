@@ -1,6 +1,6 @@
 /* WatchStream Plus — Offline Service Worker (Network-First for HTML/CSS/JS) */
 
-const CACHE_NAME = "watchstream-plus-v20";
+const CACHE_NAME = "watchstream-plus-v21";
 
 const APP_SHELL_ASSETS = [
   "/",
@@ -24,8 +24,8 @@ const APP_SHELL_ASSETS = [
   "/js/guard.js",
   "/js/auth.js?v=2",
   "/js/db.js",
-  "/js/player.js?v=8",
-  "/js/ui.js?v=17",
+  "/js/player.js?v=9",
+  "/js/ui.js?v=18",
   "/manifest.json",
   "/assets/favicon.svg",
   "/assets/icons/icon-192.png",

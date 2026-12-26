@@ -98,45 +98,40 @@ function createTokenAuthError(message, details = {}) {
 }
 
 /**
- * Retrieve a fresh Supabase access token right before authorizing /_token.
- * Calls supabase.auth.getSession() first, and if missing (or forceRefresh=true)
- * attempts supabase.auth.refreshSession() once.
+ * Retrieve a fresh Supabase session right before authorizing /_token.
+ * Calls supabase.auth.getSession() first; if missing, expired, or forceRefresh=true,
+ * calls supabase.auth.refreshSession() once so we always send a fresh token.
  */
-async function getFreshAccessToken({ forceRefresh = false } = {}) {
-  if (forceRefresh) {
+async function getFreshSessionInfo({ forceRefresh = false } = {}) {
+  let session = null;
+
+  if (!forceRefresh) {
     try {
-      const { data: refreshed, error } = await supabase.auth.refreshSession();
+      const { data } = await supabase.auth.getSession();
+      session = data?.session || null;
+    } catch (err) {
+      console.warn("[player] Session lookup failed:", err?.message || err);
+    }
+  }
+
+  const initiallyExpired = Date.now() / 1000 > (session?.expires_at ?? 0);
+  if (forceRefresh || !session?.access_token || initiallyExpired) {
+    try {
+      const { data, error } = await supabase.auth.refreshSession();
       if (error) {
         console.warn("[player] Session refresh warning:", error.message);
       }
-      return refreshed?.session?.access_token || "";
+      if (data?.session) {
+        session = data.session;
+      }
     } catch (err) {
       console.warn("[player] Session refresh failed:", err?.message || err);
-      return "";
     }
   }
 
-  try {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (session?.access_token) {
-      return session.access_token;
-    }
-  } catch (err) {
-    console.warn("[player] Session lookup failed:", err?.message || err);
-  }
-
-  try {
-    const { data: refreshed, error } = await supabase.auth.refreshSession();
-    if (error) {
-      console.warn("[player] Session refresh warning:", error.message);
-    }
-    return refreshed?.session?.access_token || "";
-  } catch (err) {
-    console.warn("[player] Session refresh failed:", err?.message || err);
-    return "";
-  }
+  const accessToken = session?.access_token || "";
+  const isExpired = Date.now() / 1000 > (session?.expires_at ?? 0);
+  return { session, accessToken, isExpired };
 }
 
 /**
@@ -145,12 +140,15 @@ async function getFreshAccessToken({ forceRefresh = false } = {}) {
  */
 async function requestSignedMediaCookie(folder, hasRetried = false) {
   const tokenUrl = `${MEDIA_TOKEN_ENDPOINT}?folder=${encodeURIComponent(folder)}`;
-  const accessToken = await getFreshAccessToken({ forceRefresh: hasRetried });
+  const { accessToken, isExpired } = await getFreshSessionInfo({
+    forceRefresh: hasRetried,
+  });
 
   const hasToken = Boolean(accessToken);
   console.info("[player] Calling /_token", {
     folder,
     tokenSent: hasToken ? "YES" : "NO",
+    tokenExpired: isExpired ? "YES" : "NO",
   });
 
   if (!hasToken) {
@@ -158,6 +156,7 @@ async function requestSignedMediaCookie(folder, hasRetried = false) {
       folder,
       tokenUrl,
       tokenSent: false,
+      tokenExpired: isExpired,
       status: "NO_ACCESS_TOKEN",
       body: "No active Supabase session access token found after refresh.",
       networkError: "",
@@ -179,8 +178,9 @@ async function requestSignedMediaCookie(folder, hasRetried = false) {
       folder,
       tokenUrl,
       tokenSent: hasToken,
+      tokenExpired: isExpired,
       status: "NETWORK_ERROR",
-      body: "(No HTTP response received — request threw before completion, e.g. CORS or network failure.)",
+      body: `Fetch failed: ${msg}`,
       networkError: msg,
     });
   }
@@ -201,6 +201,7 @@ async function requestSignedMediaCookie(folder, hasRetried = false) {
       folder,
       tokenUrl,
       tokenSent: hasToken,
+      tokenExpired: isExpired,
       status: `${response.status}${response.statusText ? ` ${response.statusText}` : ""}`,
       body: bodyText.trim() || "(empty response body)",
       networkError: "",
@@ -249,6 +250,7 @@ function renderTokenDebugError(details = {}, onRetry = null) {
   };
 
   addRow("Token sent", details.tokenSent ? "YES" : "NO");
+  addRow("Token expired", details.tokenExpired ? "YES" : "NO");
   addRow("Folder sent", details.folder || "(empty)");
   addRow(
     details.networkError ? "Fetch / Network Error" : "HTTP Status",
