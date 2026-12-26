@@ -1,0 +1,66 @@
+name: Transcode R2 MP4 to HLS
+
+on:
+  workflow_dispatch:
+    inputs:
+      input_file:
+        description: 'Filename in R2 (e.g., YouCut_20261208_084030759.mp4)'
+        required: true
+        type: string
+      output_folder:
+        description: 'Output folder in R2 (e.g., hls-test)'
+        required: true
+        type: string
+
+jobs:
+  transcode:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      BUCKET: ${{ secrets.R2_BUCKET_NAME }}
+
+    steps:
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Download MP4 from R2
+        run: |
+          aws s3 cp "s3://${BUCKET}/${{ github.event.inputs.input_file }}" input.mp4 --endpoint-url "${ENDPOINT}"
+
+      - name: Transcode to Adaptive HLS (720p & 480p)
+        run: |
+          mkdir -p out/v0 out/v1
+          ffmpeg -i input.mp4 \
+            -filter_complex "[0:v]split=2[v1][v2]; [v1]scale=w=1280:h=720:force_original_aspect_ratio=decrease[v1out]; [v2]scale=w=854:h=480:force_original_aspect_ratio=decrease[v2out]" \
+            -map "[v1out]" -c:v:0 libx264 -b:v:0 2800k -maxrate:v:0 2996k -bufsize:v:0 4200k \
+            -map "[v2out]" -c:v:1 libx264 -b:v:1 1400k -maxrate:v:1 1498k -bufsize:v:1 2100k \
+            -map a:0 -c:a:0 aac -b:a:0 128k \
+            -map a:0 -c:a:1 aac -b:a:1 96k \
+            -f hls \
+            -hls_time 6 \
+            -hls_playlist_type vod \
+            -hls_flags independent_segments \
+            -hls_segment_filename "out/v%v/seg_%03d.ts" \
+            -master_pl_name master.m3u8 \
+            -var_stream_map "v:0,a:0 v:1,a:1" \
+            "out/v%v/prog.m3u8"
+
+      - name: Upload HLS folder back to R2
+        run: |
+          aws s3 sync out/ "s3://${BUCKET}/${{ github.event.inputs.output_folder }}/" \
+            --endpoint-url "${ENDPOINT}" \
+            --content-type "application/octet-stream" \
+            --exclude "*.m3u8" --exclude "*.ts"
+          aws s3 sync out/ "s3://${BUCKET}/${{ github.event.inputs.output_folder }}/" \
+            --endpoint-url "${ENDPOINT}" \
+            --exclude "*" --include "*.m3u8" \
+            --content-type "application/vnd.apple.mpegurl"
+          aws s3 sync out/ "s3://${BUCKET}/${{ github.event.inputs.output_folder }}/" \
+            --endpoint-url "${ENDPOINT}" \
+            --exclude "*" --include "*.ts" \
+            --content-type "video/MP2T"
