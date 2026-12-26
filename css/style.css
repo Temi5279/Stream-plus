@@ -1525,9 +1525,93 @@ select:focus-visible {
   color: var(--champagne-gold-bright);
 }
 
+.ctrl-btn.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--champagne-gold-bright);
+}
+
 .ctrl-btn svg {
   width: 17px;
   height: 17px;
+}
+
+.player-settings-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.player-settings-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 25;
+  width: 218px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(11, 14, 22, 0.94);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), var(--glass-highlight);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.player-settings-menu[hidden] {
+  display: none !important;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.settings-section[hidden] {
+  display: none !important;
+}
+
+.settings-section + .settings-section {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.settings-section-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.settings-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.settings-option {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  white-space: nowrap;
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.settings-option:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.settings-option.active {
+  color: #0b0903;
+  background: linear-gradient(135deg, var(--champagne-gold-bright), var(--champagne-gold));
+  border-color: transparent;
 }
 
 .player-time {
@@ -2783,13 +2867,13 @@ select:focus-visible {
     left: 8px;
     right: 8px;
     bottom: 8px;
-    padding: 7px 10px;
+    padding: 8px 10px;
     border-radius: 12px;
-    gap: 4px;
+    gap: 5px;
   }
 
   .player-scrubber {
-    height: 12px;
+    height: 14px;
   }
 
   .controls-row {
@@ -2800,38 +2884,31 @@ select:focus-visible {
   .controls-left,
   .controls-right {
     gap: 4px;
-    min-width: 0;
+    flex-shrink: 0;
   }
 
   .ctrl-btn {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     flex-shrink: 0;
   }
 
   .ctrl-btn svg {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
   }
 
   .player-time {
     font-size: 0.72rem;
     margin-left: 2px;
+    white-space: nowrap;
   }
 
-  .speed-select {
-    height: 26px;
-    padding: 0 5px;
-    font-size: 0.72rem;
-    border-radius: 6px;
-  }
-}
-
-@media (max-width: 520px) {
-  #ctrl-back,
-  #ctrl-fwd,
-  #ctrl-pip {
-    display: none;
+  .player-settings-menu {
+    right: 0;
+    bottom: calc(100% + 8px);
+    width: min(224px, 100%);
+    padding: 10px;
   }
 }
 

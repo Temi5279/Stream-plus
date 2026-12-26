@@ -302,16 +302,38 @@ function formatLevelLabel(level, index) {
 }
 
 /**
- * Populate and bind the Midnight Obsidian quality selector (#ctrl-quality)
- * from hls.levels (sorted highest resolution first, deduplicated by height).
+ * Populate and bind the Midnight Obsidian quality list inside the Settings
+ * gear popover from hls.levels (sorted highest resolution first, deduplicated by height).
  */
-function setupQualitySelector(hls, qualitySelect, showToast) {
-  if (!qualitySelect || !hls) return;
+function setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast) {
+  if (!qualityOptionsEl || !hls) return;
+
+  let selectedLevel = -1;
+
+  const setActiveButton = (value) => {
+    qualityOptionsEl.querySelectorAll("[data-quality]").forEach((btn) => {
+      const isActive = Number(btn.dataset.quality) === value;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-checked", String(isActive));
+    });
+  };
+
+  const updateAutoLabel = () => {
+    const autoBtn = qualityOptionsEl.querySelector('[data-quality="-1"]');
+    if (!autoBtn) return;
+    const current = hls.levels?.[hls.currentLevel];
+    if (hls.autoLevelEnabled && current?.height) {
+      autoBtn.textContent = `Auto (${current.height}p)`;
+    } else {
+      autoBtn.textContent = "Auto";
+    }
+  };
 
   const populate = () => {
     const levels = Array.isArray(hls.levels) ? hls.levels : [];
     if (!levels.length) {
-      qualitySelect.hidden = true;
+      if (qualitySection) qualitySection.hidden = true;
+      qualityOptionsEl.innerHTML = "";
       return;
     }
 
@@ -331,34 +353,31 @@ function setupQualitySelector(hls, qualitySelect, showToast) {
         (b.level.bitrate || 0) - (a.level.bitrate || 0)
     );
 
-    qualitySelect.innerHTML = "";
+    qualityOptionsEl.innerHTML = "";
 
-    const autoOpt = document.createElement("option");
-    autoOpt.value = "-1";
-    autoOpt.textContent = "Auto";
-    qualitySelect.appendChild(autoOpt);
+    const autoBtn = document.createElement("button");
+    autoBtn.type = "button";
+    autoBtn.className = "settings-option active";
+    autoBtn.dataset.quality = "-1";
+    autoBtn.setAttribute("role", "menuitemradio");
+    autoBtn.setAttribute("aria-checked", "true");
+    autoBtn.textContent = "Auto";
+    qualityOptionsEl.appendChild(autoBtn);
 
     sorted.forEach(({ level, index }) => {
-      const opt = document.createElement("option");
-      opt.value = String(index);
-      opt.textContent = formatLevelLabel(level, index);
-      qualitySelect.appendChild(opt);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "settings-option";
+      btn.dataset.quality = String(index);
+      btn.setAttribute("role", "menuitemradio");
+      btn.setAttribute("aria-checked", "false");
+      btn.textContent = formatLevelLabel(level, index);
+      qualityOptionsEl.appendChild(btn);
     });
 
-    qualitySelect.value = "-1";
-    qualitySelect.dataset.mode = "auto";
-    qualitySelect.hidden = false;
-  };
-
-  const updateAutoLabel = () => {
-    const autoOpt = qualitySelect.querySelector('option[value="-1"]');
-    if (!autoOpt) return;
-    const current = hls.levels?.[hls.currentLevel];
-    if (hls.autoLevelEnabled && current?.height) {
-      autoOpt.textContent = `Auto (${current.height}p)`;
-    } else {
-      autoOpt.textContent = "Auto";
-    }
+    selectedLevel = -1;
+    setActiveButton(-1);
+    if (qualitySection) qualitySection.hidden = false;
   };
 
   const HlsCtor = window.Hls;
@@ -385,21 +404,20 @@ function setupQualitySelector(hls, qualitySelect, showToast) {
     });
   }
 
-  qualitySelect.addEventListener("change", (e) => {
-    const selected = Number(e.target.value);
-    if (Number.isNaN(selected) || selected < 0) {
-      hls.currentLevel = -1;
-      qualitySelect.dataset.mode = "auto";
-      updateAutoLabel();
+  qualityOptionsEl.onclick = (e) => {
+    const btn = e.target.closest?.("[data-quality]");
+    if (!btn) return;
+    const selected = Number(btn.dataset.quality);
+    selectedLevel = Number.isNaN(selected) ? -1 : selected;
+    hls.currentLevel = selectedLevel;
+    setActiveButton(selectedLevel);
+    updateAutoLabel();
+    if (selectedLevel < 0) {
       showToast?.("Quality set to Auto", "info");
     } else {
-      hls.currentLevel = selected;
-      qualitySelect.dataset.mode = "manual";
-      const label = e.target.options[e.target.selectedIndex]?.textContent || "Manual";
-      updateAutoLabel();
-      showToast?.(`Quality set to ${label}`, "info");
+      showToast?.(`Quality set to ${btn.textContent || "Manual"}`, "info");
     }
-  });
+  };
 }
 
 /**
@@ -407,11 +425,12 @@ function setupQualitySelector(hls, qualitySelect, showToast) {
  * For .m3u8: prefers hls.js on MSE-capable browsers, falls back to native HLS
  * for Safari/iOS, and plays .mp4 normally.
  */
-async function attachSource(videoEl, rawUrl, { qualitySelect, showToast } = {}) {
+async function attachSource(videoEl, rawUrl, { qualitySection, qualityOptionsEl, showToast } = {}) {
   destroyActiveHls();
-  if (qualitySelect) {
-    qualitySelect.hidden = true;
-    qualitySelect.innerHTML = '<option value="-1" selected>Auto</option>';
+  if (qualitySection) qualitySection.hidden = true;
+  if (qualityOptionsEl) {
+    qualityOptionsEl.innerHTML = "";
+    qualityOptionsEl.onclick = null;
   }
 
   const url = resolveMediaUrl(rawUrl);
@@ -432,7 +451,7 @@ async function attachSource(videoEl, rawUrl, { qualitySelect, showToast } = {}) 
     } catch (err) {
       console.warn("[player] Stream token request failed:", err?.message || err);
       renderTokenAuthError(() => {
-        attachSource(videoEl, rawUrl, { qualitySelect, showToast });
+        attachSource(videoEl, rawUrl, { qualitySection, qualityOptionsEl, showToast });
       });
       showToast?.("Unable to start playback. Please try again.", "error");
       return null;
@@ -453,7 +472,7 @@ async function attachSource(videoEl, rawUrl, { qualitySelect, showToast } = {}) 
         },
       });
       activeHls = hls;
-      setupQualitySelector(hls, qualitySelect, showToast);
+      setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast);
       hls.loadSource(url);
       hls.attachMedia(videoEl);
       return hls;
@@ -539,7 +558,8 @@ export async function initWatchPage({ showToast }) {
 
   gate.classList.add("hidden");
 
-  const qualitySelect = document.getElementById("ctrl-quality");
+  const qualitySection = document.getElementById("settings-quality-section");
+  const qualityOptionsEl = document.getElementById("settings-quality-options");
   const streamToPlay = isTrailerMode ? movie.trailerUrl : movie.streamUrl;
 
   // Auto-detect and show the real video duration once stream metadata loads
@@ -555,7 +575,7 @@ export async function initWatchPage({ showToast }) {
   video.addEventListener("loadedmetadata", syncRealDuration);
   video.addEventListener("durationchange", syncRealDuration);
 
-  await attachSource(video, streamToPlay, { qualitySelect, showToast });
+  await attachSource(video, streamToPlay, { qualitySection, qualityOptionsEl, showToast });
 
   // Restore saved playback position for full features
   if (!isTrailerMode) {
@@ -577,11 +597,11 @@ export async function initWatchPage({ showToast }) {
   // ── Custom Controls Wiring ────────────────────────────────────────────────
   const playToggle = document.getElementById("ctrl-play");
   const centerBtn = document.getElementById("player-center-btn");
-  const backBtn = document.getElementById("ctrl-back");
-  const fwdBtn = document.getElementById("ctrl-fwd");
   const muteBtn = document.getElementById("ctrl-mute");
   const volumeSlider = document.getElementById("ctrl-volume");
-  const speedSelect = document.getElementById("ctrl-speed");
+  const settingsBtn = document.getElementById("ctrl-settings");
+  const settingsMenu = document.getElementById("player-settings-menu");
+  const speedOptionsEl = document.getElementById("settings-speed-options");
   const pipBtn = document.getElementById("ctrl-pip");
   const fsBtn = document.getElementById("ctrl-fullscreen");
   const scrubber = document.getElementById("scrubber-input");
@@ -620,13 +640,6 @@ export async function initWatchPage({ showToast }) {
     togglePlayback();
     bumpActivity();
   });
-  backBtn?.addEventListener("click", () => {
-    video.currentTime = Math.max(0, video.currentTime - 10);
-  });
-  fwdBtn?.addEventListener("click", () => {
-    video.currentTime = Math.min(video.duration || 0, video.currentTime + 10);
-  });
-
   volumeSlider?.addEventListener("input", (e) => {
     video.volume = Number(e.target.value);
     video.muted = video.volume === 0;
@@ -638,22 +651,72 @@ export async function initWatchPage({ showToast }) {
     window.lucide?.createIcons?.();
   });
 
-  speedSelect?.addEventListener("change", (e) => {
-    video.playbackRate = Number(e.target.value) || 1;
+  // Settings (gear) popover toggle for Quality & Playback Speed
+  let settingsOpen = false;
+  function setSettingsOpen(open) {
+    settingsOpen = Boolean(open);
+    if (settingsMenu) settingsMenu.hidden = !settingsOpen;
+    if (settingsBtn) {
+      settingsBtn.setAttribute("aria-expanded", String(settingsOpen));
+      settingsBtn.classList.toggle("is-active", settingsOpen);
+    }
+    if (settingsOpen) {
+      shell.classList.remove("idle");
+      clearTimeout(idleTimer);
+    } else {
+      scheduleHide();
+    }
+  }
+
+  settingsBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setSettingsOpen(!settingsOpen);
   });
 
-  pipBtn?.addEventListener("click", async () => {
-    if (!document.pictureInPictureEnabled) return;
-    try {
-      if (document.pictureInPictureElement) {
-        await document.exitPictureInPicture();
-      } else {
-        await video.requestPictureInPicture();
-      }
-    } catch {
-      // Ignore unsupported PiP errors
+  settingsMenu?.addEventListener("click", (e) => {
+    e.stopPropagation();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (settingsOpen && !e.target.closest?.(".player-settings-wrap")) {
+      setSettingsOpen(false);
     }
   });
+
+  speedOptionsEl?.addEventListener("click", (e) => {
+    const btn = e.target.closest?.("[data-speed]");
+    if (!btn) return;
+    const rate = Number(btn.dataset.speed) || 1;
+    video.playbackRate = rate;
+    speedOptionsEl.querySelectorAll("[data-speed]").forEach((opt) => {
+      const isActive = opt === btn;
+      opt.classList.toggle("active", isActive);
+      opt.setAttribute("aria-checked", String(isActive));
+    });
+    showToast?.(`Speed set to ${rate}×`, "info");
+    setSettingsOpen(false);
+  });
+
+  // Hide PiP button only if browser genuinely does not support PiP
+  const pipSupported = Boolean(
+    document.pictureInPictureEnabled && typeof video.requestPictureInPicture === "function"
+  );
+  if (pipBtn) {
+    pipBtn.hidden = !pipSupported;
+    if (pipSupported) {
+      pipBtn.addEventListener("click", async () => {
+        try {
+          if (document.pictureInPictureElement) {
+            await document.exitPictureInPicture();
+          } else {
+            await video.requestPictureInPicture();
+          }
+        } catch {
+          // Ignore transient PiP errors
+        }
+      });
+    }
+  }
 
   const castBtn = document.getElementById("ctrl-cast");
 
@@ -770,7 +833,9 @@ export async function initWatchPage({ showToast }) {
     if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) {
       return;
     }
-    if (e.code === "Space" || e.key.toLowerCase() === "k") {
+    if (e.key === "Escape" && settingsOpen) {
+      setSettingsOpen(false);
+    } else if (e.code === "Space" || e.key.toLowerCase() === "k") {
       e.preventDefault();
       togglePlayback();
     } else if (e.key === "ArrowLeft") {
@@ -787,8 +852,7 @@ export async function initWatchPage({ showToast }) {
   // Auto-hide controls cleanly after inactivity while playing
   let idleTimer = null;
   function isInteractingWithControls() {
-    const active = document.activeElement;
-    return active === qualitySelect || active === speedSelect;
+    return settingsOpen;
   }
   function scheduleHide() {
     clearTimeout(idleTimer);
@@ -810,16 +874,6 @@ export async function initWatchPage({ showToast }) {
       bumpActivity();
     }
   });
-  qualitySelect?.addEventListener("focus", () => {
-    clearTimeout(idleTimer);
-    shell.classList.remove("idle");
-  });
-  qualitySelect?.addEventListener("blur", scheduleHide);
-  speedSelect?.addEventListener("focus", () => {
-    clearTimeout(idleTimer);
-    shell.classList.remove("idle");
-  });
-  speedSelect?.addEventListener("blur", scheduleHide);
 
   // ── Watch-Time Telemetry Engine ───────────────────────────────────────────
   let unloggedSeconds = 0;

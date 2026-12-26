@@ -15,9 +15,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../css/style.css?v=16" />
+    <link rel="stylesheet" href="../css/style.css?v=17" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="../js/ui.js?v=21"></script>
+    <script type="module" src="../js/ui.js?v=22"></script>
   </head>
   <body data-page="watch" class="auth-loading">
     <div id="navbar-host"></div>
@@ -76,12 +76,6 @@
               <button type="button" class="ctrl-btn" id="ctrl-play" aria-label="Play or pause">
                 <i data-lucide="play"></i>
               </button>
-              <button type="button" class="ctrl-btn" id="ctrl-back" aria-label="Rewind 10 seconds">
-                <i data-lucide="rotate-ccw"></i>
-              </button>
-              <button type="button" class="ctrl-btn" id="ctrl-fwd" aria-label="Forward 10 seconds">
-                <i data-lucide="rotate-cw"></i>
-              </button>
               <button type="button" class="ctrl-btn" id="ctrl-mute" aria-label="Toggle mute">
                 <i data-lucide="volume-2"></i>
               </button>
@@ -99,28 +93,67 @@
             </div>
 
             <div class="controls-right">
-              <select
-                id="ctrl-quality"
-                class="speed-select quality-select"
-                aria-label="Video quality"
-                hidden
+              <button
+                type="button"
+                class="ctrl-btn"
+                id="ctrl-cast"
+                aria-label="Cast to TV"
+                title="Cast to TV"
               >
-                <option value="-1" selected>Auto</option>
-              </select>
-              <select id="ctrl-speed" class="speed-select" aria-label="Playback speed">
-                <option value="0.75">0.75×</option>
-                <option value="1" selected>1×</option>
-                <option value="1.25">1.25×</option>
-                <option value="1.5">1.5×</option>
-                <option value="2">2×</option>
-              </select>
-              <button type="button" class="ctrl-btn" id="ctrl-pip" aria-label="Picture in picture">
-                <i data-lucide="picture-in-picture-2"></i>
-              </button>
-              <button type="button" class="ctrl-btn" id="ctrl-cast" aria-label="Cast to TV" title="Cast to TV">
                 <i data-lucide="cast"></i>
               </button>
-              <button type="button" class="ctrl-btn" id="ctrl-fullscreen" aria-label="Toggle fullscreen">
+              <div class="player-settings-wrap">
+                <button
+                  type="button"
+                  class="ctrl-btn"
+                  id="ctrl-settings"
+                  aria-label="Playback settings"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  aria-controls="player-settings-menu"
+                  title="Quality & Speed"
+                >
+                  <i data-lucide="settings"></i>
+                </button>
+                <div
+                  class="player-settings-menu"
+                  id="player-settings-menu"
+                  role="menu"
+                  aria-label="Playback settings"
+                  hidden
+                >
+                  <div class="settings-section" id="settings-quality-section" hidden>
+                    <div class="settings-section-label">Quality</div>
+                    <div class="settings-options" id="settings-quality-options" role="group" aria-label="Video quality"></div>
+                  </div>
+                  <div class="settings-section" id="settings-speed-section">
+                    <div class="settings-section-label">Speed</div>
+                    <div class="settings-options" id="settings-speed-options" role="group" aria-label="Playback speed">
+                      <button type="button" class="settings-option" data-speed="0.5" role="menuitemradio" aria-checked="false">0.5×</button>
+                      <button type="button" class="settings-option active" data-speed="1" role="menuitemradio" aria-checked="true">1×</button>
+                      <button type="button" class="settings-option" data-speed="1.25" role="menuitemradio" aria-checked="false">1.25×</button>
+                      <button type="button" class="settings-option" data-speed="1.5" role="menuitemradio" aria-checked="false">1.5×</button>
+                      <button type="button" class="settings-option" data-speed="2" role="menuitemradio" aria-checked="false">2×</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                class="ctrl-btn"
+                id="ctrl-pip"
+                aria-label="Picture in picture"
+                title="Picture in Picture"
+              >
+                <i data-lucide="picture-in-picture-2"></i>
+              </button>
+              <button
+                type="button"
+                class="ctrl-btn"
+                id="ctrl-fullscreen"
+                aria-label="Toggle fullscreen"
+                title="Fullscreen"
+              >
                 <i data-lucide="maximize"></i>
               </button>
             </div>
