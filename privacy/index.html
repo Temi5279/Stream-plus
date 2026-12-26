@@ -18,9 +18,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../css/style.css?v=2" />
+    <link rel="stylesheet" href="../css/style.css?v=3" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="../js/ui.js?v=2"></script>
+    <script type="module" src="../js/ui.js?v=3"></script>
   </head>
   <body data-page="legal" data-legal-doc="privacy">
     <div id="navbar-host"></div>
@@ -44,7 +44,7 @@
           </span>
           <span class="legal-badge">
             <i data-lucide="shield-check"></i>
-            <span>GDPR · UK GDPR · CCPA</span>
+            <span>NDPA 2023 · GAID 2025 · GDPR · UK GDPR · CCPA</span>
           </span>
         </div>
       </header>
@@ -63,11 +63,12 @@
             <li><a href="#sec-05"><span class="legal-toc-num">05</span><span>Third-Party Processors</span></a></li>
             <li><a href="#sec-06"><span class="legal-toc-num">06</span><span>Watch-Time Telemetry &amp; Creator Payouts</span></a></li>
             <li><a href="#sec-07"><span class="legal-toc-num">07</span><span>Data Retention &amp; Deletion</span></a></li>
-            <li><a href="#sec-08"><span class="legal-toc-num">08</span><span>Your Privacy Rights</span></a></li>
-            <li><a href="#sec-09"><span class="legal-toc-num">09</span><span>Children's Privacy</span></a></li>
-            <li><a href="#sec-10"><span class="legal-toc-num">10</span><span>International Data Transfers</span></a></li>
-            <li><a href="#sec-11"><span class="legal-toc-num">11</span><span>Security Practices</span></a></li>
-            <li><a href="#sec-12"><span class="legal-toc-num">12</span><span>Changes &amp; Contact Information</span></a></li>
+            <li><a href="#sec-08"><span class="legal-toc-num">08</span><span>Your Privacy Rights (GDPR / CCPA)</span></a></li>
+            <li><a href="#sec-09"><span class="legal-toc-num">09</span><span>Nigeria Data Protection (NDPA &amp; GAID 2025)</span></a></li>
+            <li><a href="#sec-10"><span class="legal-toc-num">10</span><span>Children's Privacy</span></a></li>
+            <li><a href="#sec-11"><span class="legal-toc-num">11</span><span>International Data Transfers</span></a></li>
+            <li><a href="#sec-12"><span class="legal-toc-num">12</span><span>Security Practices</span></a></li>
+            <li><a href="#sec-13"><span class="legal-toc-num">13</span><span>Changes &amp; Contact Information</span></a></li>
           </ul>
         </div>
       </details>
@@ -84,10 +85,11 @@
             <li><a href="#sec-06"><span class="legal-toc-num">06</span><span>Watch-Time Telemetry</span></a></li>
             <li><a href="#sec-07"><span class="legal-toc-num">07</span><span>Retention &amp; Deletion</span></a></li>
             <li><a href="#sec-08"><span class="legal-toc-num">08</span><span>Your Privacy Rights</span></a></li>
-            <li><a href="#sec-09"><span class="legal-toc-num">09</span><span>Children's Privacy</span></a></li>
-            <li><a href="#sec-10"><span class="legal-toc-num">10</span><span>International Transfers</span></a></li>
-            <li><a href="#sec-11"><span class="legal-toc-num">11</span><span>Security Practices</span></a></li>
-            <li><a href="#sec-12"><span class="legal-toc-num">12</span><span>Changes &amp; Contact</span></a></li>
+            <li><a href="#sec-09"><span class="legal-toc-num">09</span><span>NDPA 2023 &amp; GAID 2025</span></a></li>
+            <li><a href="#sec-10"><span class="legal-toc-num">10</span><span>Children's Privacy</span></a></li>
+            <li><a href="#sec-11"><span class="legal-toc-num">11</span><span>International Transfers</span></a></li>
+            <li><a href="#sec-12"><span class="legal-toc-num">12</span><span>Security Practices</span></a></li>
+            <li><a href="#sec-13"><span class="legal-toc-num">13</span><span>Changes &amp; Contact</span></a></li>
           </ul>
 
           <div class="legal-doc-switcher">
@@ -126,9 +128,12 @@
               such as <code>media.watchstream.app</code> (collectively, the “Service”).
             </p>
             <p>
-              For purposes of the EU General Data Protection Regulation (“GDPR”), the UK GDPR, and
-              equivalent data protection statutes, WatchStream Plus acts as the <strong>data
-              controller</strong> for account, library, and telemetry records generated on the
+              WatchStream Plus operates from the <strong>Federal Republic of Nigeria</strong> and
+              serves audiences internationally. For purposes of the Nigeria Data Protection Act 2023
+              (“NDPA”), the General Application and Implementation Directive 2025 (“GAID 2025”), the
+              EU General Data Protection Regulation (“GDPR”), the UK GDPR, and equivalent data
+              protection statutes, WatchStream Plus acts as the <strong>data controller</strong> for
+              account, library, optional analytics consent, and telemetry records generated on the
               Service. For payment card processing, invoicing, tax remittance, and statutory refund
               handling, our Merchant of Record, <strong>Creem</strong>, acts as an independent data
               controller with respect to financial billing details you provide directly at checkout.
@@ -361,6 +366,11 @@
                     <td>Merchant of Record for Box Office payments, billing, tax remittance, and refunds</td>
                     <td>Checkout email, billing country/address, payment instrument details, tax/VAT status, and invoice records</td>
                   </tr>
+                  <tr>
+                    <td><strong>Google Tag Manager / Google Analytics</strong> (<code>GTM-K2HC9MWD</code>)</td>
+                    <td>Optional, consent-gated aggregate usage &amp; site performance analytics (strictly ad-free)</td>
+                    <td>Activated <strong>only</strong> after you click <em>Accept Analytics</em> via Google Consent Mode v2: anonymized/pseudonymous page-view events, device/browser category, and approximate region. All advertising signals (<code>ad_storage</code>, <code>ad_user_data</code>, <code>ad_personalization</code>) remain permanently <code>denied</code>.</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -492,39 +502,102 @@
           <section class="legal-section" id="sec-09">
             <div class="legal-section-head">
               <span class="legal-section-num">09</span>
+              <h2>Nigeria Data Protection Act 2023 (NDPA) &amp; GAID 2025</h2>
+            </div>
+            <p>
+              Because WatchStream Plus operates from the <strong>Federal Republic of Nigeria</strong>,
+              our processing of personal data complies with the <strong>Nigeria Data Protection Act
+              2023 (“NDPA”)</strong> and the <strong>General Application and Implementation
+              Directive 2025 (“GAID 2025”)</strong> issued by the Nigeria Data Protection
+              Commission (“NDPC”).
+            </p>
+            <ul>
+              <li>
+                <strong>NDPA Data Subject Rights:</strong> Under Part VI of the NDPA and GAID 2025,
+                you have the right to request <strong>access</strong> to your personal data,
+                <strong>rectification</strong> of inaccurate or incomplete records,
+                <strong>erasure/deletion</strong> of data no longer required,
+                <strong>restriction</strong> of processing, <strong>objection</strong> to
+                processing (including profiling or non-essential analytics),
+                <strong>data portability</strong> in a structured machine-readable format, and
+                <strong>withdrawal of consent</strong> at any time (for example, via the
+                <em>Manage Cookie Preferences</em> link in our footer).
+              </li>
+              <li>
+                <strong>Lawful Basis &amp; Consent Discipline:</strong> We rely on explicit opt-in
+                consent before enabling optional analytics cookies (Google Tag Manager / Google
+                Analytics) and keep non-essential analytics signals set to <code>denied</code> by
+                default. Core streaming and Box Office fulfillment rely on contractual necessity,
+                legal obligation, or documented legitimate interests balanced against your rights.
+              </li>
+              <li>
+                <strong>Personal Data Breach Notification:</strong> In the event of a personal data
+                breach likely to result in a risk to your rights and freedoms, we will notify the
+                <strong>Nigeria Data Protection Commission (NDPC)</strong> within
+                <strong>72 hours</strong> of becoming aware of the breach (where required by
+                Section 40 of the NDPA). Where a breach is likely to result in a high risk to
+                affected individuals, we will also communicate the incident to impacted users
+                without undue delay together with recommended protective measures.
+              </li>
+              <li>
+                <strong>Cross-Border Transfer Safeguards:</strong> Whenever personal data collected
+                in Nigeria is transferred to infrastructure providers operating outside Nigeria
+                (such as Supabase, Cloudflare, Creem, or consented Google Analytics servers), we
+                ensure appropriate safeguards consistent with Part VIII of the NDPA and GAID 2025,
+                including adequacy determinations, binding contractual protections (such as Standard
+                Contractual Clauses or equivalent data transfer instruments), explicit consent where
+                applicable, and encryption in transit.
+              </li>
+              <li>
+                <strong>Right to Lodge a Complaint with the NDPC:</strong> If you believe your
+                personal data has been handled unlawfully or your rights request has not been
+                adequately resolved, you have the right to lodge a complaint with the
+                <strong>Nigeria Data Protection Commission (NDPC)</strong> at
+                <a href="https://ndpc.gov.ng" target="_blank" rel="noopener noreferrer">ndpc.gov.ng</a>.
+                We encourage contacting us first at
+                <a href="mailto:privacy@plus.watchstream.app">privacy@plus.watchstream.app</a> so we
+                can resolve your concern promptly.
+              </li>
+            </ul>
+          </section>
+
+          <section class="legal-section" id="sec-10">
+            <div class="legal-section-head">
+              <span class="legal-section-num">10</span>
               <h2>Children's Privacy</h2>
             </div>
             <p>
               WatchStream Plus is intended for a general adult audience and curated independent film
               viewers aged 16 and older (or 13 and older with verifiable parental consent where
               permitted by local law). We do not knowingly collect personal information from children
-              under 13 (or under the applicable digital age of consent in the EEA/UK). If we learn
-              that we have inadvertently collected personal data from a child without required
-              consent, we will delete the account and associated data promptly. Parents or guardians
-              may notify us at
+              under 13 (or under the applicable digital age of consent in Nigeria, the EEA, or the
+              UK). If we learn that we have inadvertently collected personal data from a child
+              without required consent, we will delete the account and associated data promptly.
+              Parents or guardians may notify us at
               <a href="mailto:privacy@plus.watchstream.app">privacy@plus.watchstream.app</a>.
-            </p>
-          </section>
-
-          <section class="legal-section" id="sec-10">
-            <div class="legal-section-head">
-              <span class="legal-section-num">10</span>
-              <h2>International Data Transfers</h2>
-            </div>
-            <p>
-              WatchStream Plus serves viewers globally. Our infrastructure partners (Supabase,
-              Cloudflare, and Creem) operate servers in the European Union, the United Kingdom, the
-              United States, and other regions. Whenever personal data is transferred from the EEA,
-              United Kingdom, or Switzerland to a jurisdiction without an adequacy decision, we rely
-              on approved transfer mechanisms such as the European Commission's Standard Contractual
-              Clauses (SCCs), the UK International Data Transfer Addendum, and supplementary
-              encryption-in-transit safeguards.
             </p>
           </section>
 
           <section class="legal-section" id="sec-11">
             <div class="legal-section-head">
               <span class="legal-section-num">11</span>
+              <h2>International Data Transfers</h2>
+            </div>
+            <p>
+              WatchStream Plus operates from Nigeria and serves viewers globally. Our infrastructure
+              partners (Supabase, Cloudflare, Creem, and—only where you opt in—Google Analytics)
+              operate servers in the European Union, the United Kingdom, the United States, and
+              other regions. Whenever personal data is transferred from Nigeria, the EEA, the United
+              Kingdom, or Switzerland to a jurisdiction without an adequacy decision, we rely on
+              approved transfer mechanisms including NDPA Part VIII safeguards, the European
+              Commission's Standard Contractual Clauses (SCCs), the UK International Data Transfer
+              Addendum, and supplementary encryption-in-transit safeguards.
+            </p>
+          </section>
+
+          <section class="legal-section" id="sec-12">
+            <div class="legal-section-head">
+              <span class="legal-section-num">12</span>
               <h2>Security Practices</h2>
             </div>
             <p>
@@ -554,14 +627,15 @@
             </ul>
             <p>
               While no online service can guarantee absolute immunity from every threat, we monitor
-              our systems continuously and will notify affected users and competent regulators in
-              accordance with applicable breach-notification laws if a personal data incident occurs.
+              our systems continuously and will notify affected users and competent regulators
+              (including the NDPC where applicable) in accordance with breach-notification laws if a
+              personal data incident occurs.
             </p>
           </section>
 
-          <section class="legal-section" id="sec-12">
+          <section class="legal-section" id="sec-13">
             <div class="legal-section-head">
-              <span class="legal-section-num">12</span>
+              <span class="legal-section-num">13</span>
               <h2>Changes to This Policy &amp; Contact Information</h2>
             </div>
             <p>
@@ -574,12 +648,12 @@
               <div class="legal-contact-card">
                 <div class="legal-contact-label">Privacy &amp; Data Requests</div>
                 <a href="mailto:privacy@plus.watchstream.app">privacy@plus.watchstream.app</a>
-                <p>Account deletion, GDPR/UK GDPR/CCPA requests, and general privacy inquiries.</p>
+                <p>Account deletion, NDPA 2023 / GAID 2025, GDPR, UK GDPR, and CCPA inquiries.</p>
               </div>
               <div class="legal-contact-card">
                 <div class="legal-contact-label">Related Policies</div>
                 <a href="../cookies/">Cookie &amp; Local Storage Policy</a>
-                <p>Review exact browser keys, session tokens, and offline PWA cache behavior.</p>
+                <p>Review exact browser keys, opt-in analytics consent, and offline PWA cache behavior.</p>
               </div>
             </div>
           </section>

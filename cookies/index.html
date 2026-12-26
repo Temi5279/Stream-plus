@@ -18,9 +18,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../css/style.css?v=2" />
+    <link rel="stylesheet" href="../css/style.css?v=3" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="../js/ui.js?v=2"></script>
+    <script type="module" src="../js/ui.js?v=3"></script>
   </head>
   <body data-page="legal" data-legal-doc="cookies">
     <div id="navbar-host"></div>
@@ -44,7 +44,7 @@
           </span>
           <span class="legal-badge">
             <i data-lucide="shield-check"></i>
-            <span>Zero Ad-Tracking Cookies</span>
+            <span>Zero Ads · Opt-In Analytics</span>
           </span>
         </div>
       </header>
@@ -129,17 +129,20 @@
               <h2>Zero Advertising or Cross-Site Tracking Cookies</h2>
             </div>
             <p>
-              WatchStream Plus does <strong>not</strong> load advertising SDKs, retargeting pixels,
-              social-media tracking widgets, or cross-site fingerprinting scripts. All storage keys
-              set directly by WatchStream Plus are either strictly necessary to deliver core
-              authenticated features you explicitly request or strictly functional to support video
-              playback continuity and offline reliability.
+              WatchStream Plus is strictly <strong>ad-free</strong>. We do not load advertising
+              SDKs, retargeting pixels, social-media tracking widgets, or cross-site ad profiling
+              scripts. All advertising storage signals in Google Consent Mode v2
+              (<code>ad_storage</code>, <code>ad_user_data</code>, and
+              <code>ad_personalization</code>) are permanently set to <code>denied</code>.
             </p>
             <div class="legal-callout gold">
-              <strong>No Tracking Banners Required:</strong> Because WatchStream Plus uses only
-              strictly necessary authentication tokens, functional playback state, and resilient
-              offline telemetry queuing—with zero marketing or behavioral profiling cookies—we keep
-              your screening room free from intrusive consent pop-ups.
+              <strong>Opt-In Analytics Consent:</strong> Optional measurement cookies used by Google
+              Tag Manager and Google Analytics (<code>GTM-K2HC9MWD</code>) remain blocked
+              (<code>analytics_storage: denied</code>) by default when you visit
+              <code>plus.watchstream.app</code>. They are enabled <strong>only</strong> if you
+              explicitly click <strong>Accept Analytics</strong> in our consent banner, and you may
+              withdraw your choice at any time using the <em>Manage Cookie Preferences</em> link in
+              the global footer.
             </div>
           </section>
 
@@ -193,6 +196,12 @@
                     <td>Functional / Fallback</td>
                     <td>Records active 48-hour rental preview state when remote Supabase entitlement verification is unreachable or in local resilience mode.</td>
                   </tr>
+                  <tr>
+                    <td><code>ws_plus_analytics_consent</code></td>
+                    <td><code>localStorage</code></td>
+                    <td>Functional / Consent Preference</td>
+                    <td>Stores your analytics consent choice (<code>granted</code> or <code>denied</code>) so we remember your preference across visits and avoid showing the consent banner repeatedly.</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -206,9 +215,10 @@
             <p>
               When you visit WatchStream Plus in a modern browser, our lightweight service worker
               (<code>/sw.js</code>) creates a versioned Cache Storage bucket
-              (<code>watchstream-plus-v4</code>) containing strictly public application-shell
-              resources: HTML page shells, <code>css/style.css</code>, <code>js/*.js</code> modules,
-              <code>manifest.json</code>, app icons, and film poster images.
+              (<code>watchstream-plus-v5</code>) containing strictly public application-shell
+              resources: HTML page shells, <code>css/style.css</code>, <code>js/*.js</code> modules
+              (including <code>js/analytics.js</code>), <code>manifest.json</code>, app icons, and
+              film poster images.
             </p>
             <ul>
               <li>
@@ -259,6 +269,11 @@
                     <td>Checkout session integrity, payment fraud detection, currency/tax region selection, and billing receipt verification during Box Office purchases.</td>
                     <td>Creem Checkout Privacy &amp; Terms</td>
                   </tr>
+                  <tr>
+                    <td><strong>Google Tag Manager / Google Analytics (Optional — Opt-In Only)</strong></td>
+                    <td>Container <code>GTM-K2HC9MWD</code>. Only when you click <em>Accept Analytics</em>, Google Analytics may set first-party measurement cookies such as <code>_ga</code>, <code>_ga_&lt;container-id&gt;</code>, and (if configured) <code>_gid</code> to measure aggregate page views and site performance. These cookies remain blocked (<code>denied</code>) by default and never power advertising.</td>
+                    <td>Google Privacy &amp; Consent Mode Documentation</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -276,15 +291,23 @@
               <h2>How to Manage, Clear, or Disable Cookies &amp; Storage</h2>
             </div>
             <p>
-              You retain full control over cookies, local storage, and service worker caches through
-              your browser settings at any time:
+              You retain full control over analytics consent, cookies, local storage, and service
+              worker caches at any time:
             </p>
             <ul>
+              <li>
+                <strong>Change or Withdraw Analytics Consent:</strong> Click the
+                <strong>Manage Cookie Preferences</strong> button in the WatchStream Plus global
+                footer at any time to reopen the consent banner. Selecting <em>Decline</em> updates
+                Google Consent Mode v2 back to <code>analytics_storage: denied</code>, saves your
+                choice in <code>ws_plus_analytics_consent</code>, and attempts to clear existing
+                <code>_ga</code>, <code>_gid</code>, and <code>_gat</code> cookies.
+              </li>
               <li>
                 <strong>Clear Site Data:</strong> Open your browser's Privacy/Site Settings (or
                 Developer Tools → Application → Storage) and clear data for
                 <code>plus.watchstream.app</code> to remove all auth tokens, resume timestamps,
-                queued telemetry, and cached app files.
+                queued telemetry, consent preferences, and cached app files.
               </li>
               <li>
                 <strong>Disable Cookies Globally:</strong> Configure Chrome, Safari, Firefox, Edge,

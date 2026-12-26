@@ -21,6 +21,12 @@ import {
 import { bindNavbarSessionSync, initAuthPage, signOutUser } from "./auth.js";
 import { getActiveSession, requireAuth, buildAuthRedirectUrl } from "./guard.js";
 import { initWatchPage } from "./player.js";
+import {
+  initAnalytics,
+  getAnalyticsConsent,
+  grantAnalyticsConsent,
+  denyAnalyticsConsent,
+} from "./analytics.js";
 
 /* ── PWA Metadata, Service Worker & Install Prompt ────────────────────────── */
 
@@ -334,14 +340,86 @@ export function renderFooter() {
             <a href="${appPath("cookies/")}">Cookie Policy</a>
             <a href="${appPath("refunds/")}">Refund Policy</a>
             <a href="${appPath("legal/")}">Legal &amp; DMCA</a>
+            <button type="button" class="footer-cookie-btn" id="footer-cookie-prefs">
+              Manage Cookie Preferences
+            </button>
           </nav>
           <div class="footer-copy">© 2026 WatchStream Plus · plus.watchstream.app</div>
         </div>
       </div>
     </footer>
   `;
+  document.getElementById("footer-cookie-prefs")?.addEventListener("click", () => {
+    showConsentBanner({ force: true });
+  });
   window.lucide?.createIcons?.();
   updateInstallButtons();
+}
+
+/* ── Analytics Consent Banner (Opt-In Google Analytics / Zero Ads) ────────── */
+
+export function hideConsentBanner() {
+  document.getElementById("ws-consent-banner")?.remove();
+}
+
+export function showConsentBanner({ force = false } = {}) {
+  const saved = getAnalyticsConsent();
+  if (!force && saved !== null) return;
+
+  let banner = document.getElementById("ws-consent-banner");
+  if (!banner) {
+    banner = document.createElement("aside");
+    banner.id = "ws-consent-banner";
+    banner.className = "consent-banner";
+    banner.setAttribute("role", "dialog");
+    banner.setAttribute("aria-modal", "false");
+    banner.setAttribute("aria-label", "Cookie and analytics preferences");
+    document.body.appendChild(banner);
+  }
+
+  const statusNote =
+    saved === "granted"
+      ? `<span class="consent-status granted">Currently accepted</span>`
+      : saved === "denied"
+        ? `<span class="consent-status denied">Currently declined</span>`
+        : "";
+
+  banner.innerHTML = `
+    <div class="consent-banner-copy">
+      <div class="consent-banner-head">
+        <i data-lucide="shield-check"></i>
+        <strong>Analytics &amp; Privacy Preferences</strong>
+        ${statusNote}
+      </div>
+      <p>
+        WatchStream Plus is strictly ad-free. With your permission, we use optional Google
+        Analytics to understand site performance and improve our screening room.
+        <a href="${appPath("cookies/")}" class="consent-link">Cookie Policy</a>
+      </p>
+    </div>
+    <div class="consent-banner-actions">
+      <button type="button" class="btn btn-glass btn-sm" id="consent-decline-btn">
+        Decline
+      </button>
+      <button type="button" class="btn btn-gold btn-sm" id="consent-accept-btn">
+        Accept Analytics
+      </button>
+    </div>
+  `;
+
+  window.lucide?.createIcons?.();
+
+  document.getElementById("consent-accept-btn")?.addEventListener("click", () => {
+    grantAnalyticsConsent();
+    hideConsentBanner();
+    showToast("Analytics preferences saved.", "gold");
+  });
+
+  document.getElementById("consent-decline-btn")?.addEventListener("click", () => {
+    denyAnalyticsConsent();
+    hideConsentBanner();
+    showToast("Optional analytics declined.", "info");
+  });
 }
 
 /* ── Toast Notifications ──────────────────────────────────────────────────── */
@@ -1023,9 +1101,11 @@ function initLegalPage() {
 
 async function bootstrap() {
   const page = document.body.dataset.page || "home";
+  initAnalytics();
   initPWASetup();
   renderNavbar(page);
   renderFooter();
+  showConsentBanner();
 
   const session = await bindNavbarSessionSync();
   applyAuthChromeState(session);
