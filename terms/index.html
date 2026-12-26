@@ -80,7 +80,7 @@
             <li><a href="#sec-01"><span class="legal-toc-num">01</span><span>Acceptance of Terms</span></a></li>
             <li><a href="#sec-02"><span class="legal-toc-num">02</span><span>Eligibility &amp; Accounts</span></a></li>
             <li><a href="#sec-03"><span class="legal-toc-num">03</span><span>Streaming &amp; Rentals</span></a></li>
-            <li><a href="#sec-04"><span class="legal-toc-num">04</span><span>Acceptable Use &amp; DRM</span></a></li>
+            <li><a href="#sec-04"><span class="legal-toc-num">04</span><span>Acceptable Use &amp; Anti-Piracy</span></a></li>
             <li><a href="#sec-05"><span class="legal-toc-num">05</span><span>IP &amp; Filmmaker Rights</span></a></li>
             <li><a href="#sec-06"><span class="legal-toc-num">06</span><span>Payments &amp; Taxes</span></a></li>
             <li><a href="#sec-07"><span class="legal-toc-num">07</span><span>Refunds &amp; Cancellations</span></a></li>
@@ -123,12 +123,13 @@
               <h2>Acceptance of Terms</h2>
             </div>
             <p>
-              These Terms constitute a binding legal contract between you and WatchStream Plus
-              governing your personal, non-commercial use of all content, software, player controls,
-              metadata, and digital rental entitlements delivered via
-              <strong>plus.watchstream.app</strong> and associated media endpoints (the “Service”).
-              Any supplemental terms presented at checkout for a special screening, festival pass,
-              or limited-window premiere form part of these Terms for that transaction.
+              These Terms constitute a binding legal contract between you and
+              <strong>WatchStream Plus, operated by Temiloluwa Durojaiye</strong>, governing your
+              personal, non-commercial use of all content, software, player controls, metadata, and
+              digital rental entitlements delivered via <strong>plus.watchstream.app</strong> and
+              associated media endpoints (the “Service”). Any supplemental terms presented at
+              checkout for a special screening, festival pass, or limited-window premiere form part
+              of these Terms for that transaction.
             </p>
           </section>
 
@@ -220,11 +221,15 @@
           <section class="legal-section" id="sec-04">
             <div class="legal-section-head">
               <span class="legal-section-num">04</span>
-              <h2>Acceptable Use &amp; Anti-Piracy / DRM Restrictions</h2>
+              <h2>Acceptable Use &amp; Anti-Piracy Protections</h2>
             </div>
             <p>
               Every frame on WatchStream Plus represents the livelihood of independent directors,
-              cinematographers, musicians, and crews. Accordingly, you agree <strong>not</strong> to:
+              cinematographers, musicians, and crews. Our streams are protected by authenticated
+              Supabase session verification, short-lived signed HMAC cookies
+              (<code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=None</code>), private
+              Cloudflare R2 storage, and Worker-based origin and access validation. Accordingly, you
+              agree <strong>not</strong> to:
             </p>
             <ul>
               <li>
@@ -234,9 +239,11 @@
                 from <code>media.watchstream.app</code> or any partner CDN.
               </li>
               <li>
-                <strong>Circumvent Access Controls or DRM:</strong> Bypass, disable, tamper with,
-                reverse-engineer, or interfere with our playback guard, rental entitlement checks,
-                Supabase row-level security, digital rights management, or encrypted transport.
+                <strong>Circumvent Access Controls &amp; Stream Protections:</strong> Bypass,
+                disable, tamper with, reverse-engineer, share signed cookies, or interfere with our
+                authenticated Supabase session verification, short-lived signed HMAC cookie checks,
+                private Cloudflare R2 origin protections, Worker-based access validation, rental
+                entitlement checks, Supabase row-level security, or encrypted transport.
               </li>
               <li>
                 <strong>Public Exhibition:</strong> Screen, broadcast, re-stream, project, or
@@ -349,8 +356,9 @@
               <h2>Suspension &amp; Termination</h2>
             </div>
             <p>
-              You may stop using WatchStream Plus and request deletion of your account at any time
-              by contacting
+              You may stop using WatchStream Plus and delete your account at any time directly from
+              the <strong>Account</strong> page using our self-service
+              <strong>Delete Account</strong> option, or by contacting
               <a href="mailto:privacy@plus.watchstream.app">privacy@plus.watchstream.app</a>. We
               reserve the right to suspend, restrict, or terminate your account or access to
               specific titles immediately—with or without prior notice—if you materially breach

@@ -132,11 +132,12 @@
               serves audiences internationally. For purposes of the Nigeria Data Protection Act 2023
               (“NDPA”), the General Application and Implementation Directive 2025 (“GAID 2025”), the
               EU General Data Protection Regulation (“GDPR”), the UK GDPR, and equivalent data
-              protection statutes, WatchStream Plus acts as the <strong>data controller</strong> for
-              account, library, optional analytics consent, and telemetry records generated on the
-              Service. For payment card processing, invoicing, tax remittance, and statutory refund
-              handling, our Merchant of Record, <strong>Creem</strong>, acts as an independent data
-              controller with respect to financial billing details you provide directly at checkout.
+              protection statutes, <strong>WatchStream Plus, operated by Temiloluwa Durojaiye</strong>,
+              acts as the <strong>data controller</strong> for account, library, optional analytics
+              consent, and telemetry records generated on the Service. For payment card processing,
+              invoicing, tax remittance, and statutory refund handling, our Merchant of Record,
+              <strong>Creem</strong>, acts as an independent data controller with respect to
+              financial billing details you provide directly at checkout.
             </p>
           </section>
 
@@ -367,6 +368,11 @@
                     <td>Checkout email, billing country/address, payment instrument details, tax/VAT status, and invoice records</td>
                   </tr>
                   <tr>
+                    <td><strong>Resend</strong></td>
+                    <td>Transactional email delivery — sending sign-up confirmations, password resets, rental receipts, and support replies</td>
+                    <td>Recipient email addresses and message content</td>
+                  </tr>
+                  <tr>
                     <td><strong>Google Tag Manager / Google Analytics</strong> (<code>GTM-K2HC9MWD</code>)</td>
                     <td>Optional, consent-gated aggregate usage &amp; site performance analytics (strictly ad-free)</td>
                     <td>Activated <strong>only</strong> after you click <em>Accept Analytics</em> via Google Consent Mode v2: anonymized/pseudonymous page-view events, device/browser category, and approximate region. All advertising signals (<code>ad_storage</code>, <code>ad_user_data</code>, <code>ad_personalization</code>) remain permanently <code>denied</code>.</td>
@@ -390,16 +396,17 @@
             </div>
             <p>
               Because independent film distribution depends on transparent viewership accounting,
-              our player tracks active playback seconds in roughly 15-second intervals and flushes
+              our player tracks active playback seconds in roughly 30-second intervals and flushes
               pending batches when you pause, finish a film, switch tabs, or leave the watch page.
               Bouncing away in fewer than 3 seconds is ignored.
             </p>
             <p>
               If your internet connection drops or our database is temporarily unreachable, pending
-              telemetry payloads are safely queued in your browser under local storage (capped at
-              the 100 most recent batches) and retried automatically on your next connected visit to
-              the player. Individual viewer identities are <strong>never</strong> exposed to film
-              creators—creators receive only aggregated watch duration totals per title.
+              telemetry payloads are safely queued in your browser under local storage (aggregated
+              per film and capped at the 50 most recent entries) and retried automatically on your
+              next connected visit to the player. Individual viewer identities are
+              <strong>never</strong> exposed to film creators—creators receive only aggregated watch
+              duration totals per title.
             </p>
           </section>
 
@@ -440,8 +447,10 @@
               </li>
             </ul>
             <p>
-              To request deletion of your WatchStream Plus account and associated personal data,
-              send an email from the address registered on your account to
+              You can delete your WatchStream Plus account directly at any time from the
+              <strong>Account</strong> page using our self-service <strong>Delete Account</strong>
+              option, which removes your profile and signs you out immediately. You may also email
+              us from the address registered on your account at
               <a href="mailto:privacy@plus.watchstream.app">privacy@plus.watchstream.app</a> with
               the subject line <em>“Account Deletion Request.”</em>
             </p>
@@ -618,6 +627,13 @@
               <li>
                 <strong>Zero Cardholder Data Storage:</strong> Offloading checkout entirely to Creem
                 eliminates payment-card exposure from our application database.
+              </li>
+              <li>
+                <strong>Signed Media Access &amp; Private R2 Origin Protection:</strong> Streams are
+                stored inside a private Cloudflare R2 bucket and delivered exclusively after
+                authenticated Supabase session verification via short-lived, signed HMAC cookies
+                (<code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=None</code>) validated
+                by Cloudflare Workers.
               </li>
               <li>
                 <strong>Browser Hardening:</strong> We enforce strict modular ES6 architecture with
