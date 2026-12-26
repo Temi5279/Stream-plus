@@ -334,7 +334,9 @@ export function renderFooter() {
           </div>
         </div>
         <div class="footer-bottom">
-          <nav class="footer-legal-links" aria-label="Legal and compliance">
+          <nav class="footer-legal-links" aria-label="Company and legal">
+            <a href="${appPath("about/")}">About Us</a>
+            <a href="${appPath("contact/")}">Contact</a>
             <a href="${appPath("privacy/")}">Privacy Policy</a>
             <a href="${appPath("terms/")}">Terms of Service</a>
             <a href="${appPath("cookies/")}">Cookie Policy</a>

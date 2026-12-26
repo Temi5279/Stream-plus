@@ -14,6 +14,8 @@ const pageRoutes = [
   "box-office",
   "library",
   "watch",
+  "about",
+  "contact",
   "privacy",
   "terms",
   "cookies",
