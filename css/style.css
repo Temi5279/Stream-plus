@@ -1498,6 +1498,8 @@ select:focus-visible {
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
   margin-left: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .volume-slider {
@@ -1520,6 +1522,16 @@ select:focus-visible {
 .speed-select option {
   background: #0d1018;
   color: #f5f7fa;
+}
+
+.quality-select[hidden] {
+  display: none;
+}
+
+.quality-select[data-mode="manual"] {
+  border-color: var(--champagne-gold-border);
+  color: var(--champagne-gold-bright);
+  background: rgba(212, 175, 55, 0.12);
 }
 
 /* Watch Details & Telemetry Panel */
@@ -2722,11 +2734,62 @@ select:focus-visible {
   }
 
   .player-controls {
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-    padding: 10px 12px;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 7px 10px;
+    border-radius: 12px;
+    gap: 4px;
   }
+
+  .player-scrubber {
+    height: 12px;
+  }
+
+  .controls-row {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .controls-left,
+  .controls-right {
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .ctrl-btn {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+
+  .ctrl-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .player-time {
+    font-size: 0.72rem;
+    margin-left: 2px;
+  }
+
+  .speed-select {
+    height: 26px;
+    padding: 0 5px;
+    font-size: 0.72rem;
+    border-radius: 6px;
+  }
+}
+
+@media (max-width: 520px) {
+  #ctrl-back,
+  #ctrl-fwd,
+  #ctrl-pip {
+    display: none;
+  }
+}
+
+@media (max-width: 767.98px) {
 
   .toast-container {
     left: 16px;

@@ -175,6 +175,32 @@ export const CURATED_CATALOG = [
     price: 0,
     collection: "indie",
   },
+  {
+    id: "watchstream-hls-showcase",
+    creator_id: "creator_watchstream",
+    title: "Big Buck Bunny",
+    tagline: "Adaptive multi-bitrate HLS cinema stream delivered directly via Cloudflare R2.",
+    synopsis:
+      "Experience smooth, zero-ad adaptive HLS streaming powered by Cloudflare R2 and WatchStream Plus. Switch seamlessly between Auto, 720p, and 480p using the quality selector in the player controls.",
+    genre: "Animation",
+    year: 2026,
+    duration: "10m 34s",
+    durationSeconds: 634,
+    rating: "G",
+    quality: "HLS Adaptive",
+    director: "WatchStream Studios",
+    cinematographer: "Adaptive Bitrate",
+    cast: "WatchStream Original Showcase",
+    country: "Global",
+    language: "English",
+    image: "assets/images/the-velvet-rehearsal.jpg",
+    streamUrl: "https://media.watchstream.app/hls-test/master.m3u8",
+    trailerUrl: "https://media.watchstream.app/hls-test/master.m3u8",
+    isFeatured: false,
+    isBoxOffice: false,
+    price: 0,
+    collection: "indie",
+  },
 ];
 
 /* ── Local JSON Storage Helpers ───────────────────────────────────────────── */

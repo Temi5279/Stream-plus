@@ -15,9 +15,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/style.css?v=12" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="../js/ui.js"></script>
+    <script type="module" src="../js/ui.js?v=11"></script>
   </head>
   <body data-page="watch">
     <div id="navbar-host"></div>
@@ -99,6 +99,14 @@
             </div>
 
             <div class="controls-right">
+              <select
+                id="ctrl-quality"
+                class="speed-select quality-select"
+                aria-label="Video quality"
+                hidden
+              >
+                <option value="-1" selected>Auto</option>
+              </select>
               <select id="ctrl-speed" class="speed-select" aria-label="Playback speed">
                 <option value="0.75">0.75×</option>
                 <option value="1" selected>1×</option>

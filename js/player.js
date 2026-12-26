@@ -34,11 +34,167 @@ function formatTime(totalSeconds) {
   return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${mins}:${pad(secs)}`;
 }
 
+let activeHls = null;
+
+function destroyActiveHls() {
+  if (activeHls) {
+    try {
+      activeHls.destroy();
+    } catch {
+      // Ignore cleanup errors
+    }
+    activeHls = null;
+  }
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
+
 /**
- * Dynamically load hls.js only when an `.m3u8` stream is requested on a browser
- * without native HLS support (Chrome, Firefox, Edge).
+ * Load hls.js from our locally served npm package first, falling back to CDN
+ * if deployed on a static host without Node/Express vendor routing.
  */
-async function attachSource(videoEl, rawUrl) {
+async function ensureHlsLoaded() {
+  if (window.Hls) return window.Hls;
+  try {
+    await loadScript(appPath("vendor/hls/hls.min.js"));
+  } catch {
+    await loadScript("https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js");
+  }
+  return window.Hls || null;
+}
+
+/**
+ * Format a quality level label (e.g., "1080p", "720p", "480p").
+ */
+function formatLevelLabel(level, index) {
+  if (level?.height) return `${level.height}p`;
+  if (level?.name) return level.name;
+  if (level?.bitrate) return `${Math.round(level.bitrate / 1000)} kbps`;
+  return `Level ${index + 1}`;
+}
+
+/**
+ * Populate and bind the Midnight Obsidian quality selector (#ctrl-quality)
+ * from hls.levels (sorted highest resolution first, deduplicated by height).
+ */
+function setupQualitySelector(hls, qualitySelect, showToast) {
+  if (!qualitySelect || !hls) return;
+
+  const populate = () => {
+    const levels = Array.isArray(hls.levels) ? hls.levels : [];
+    if (!levels.length) {
+      qualitySelect.hidden = true;
+      return;
+    }
+
+    // Deduplicate by resolution height, keeping the highest bitrate variant for each
+    const bestByHeight = new Map();
+    levels.forEach((level, index) => {
+      const key = level.height ? `h_${level.height}` : `i_${index}`;
+      const existing = bestByHeight.get(key);
+      if (!existing || (level.bitrate || 0) > (existing.level.bitrate || 0)) {
+        bestByHeight.set(key, { level, index });
+      }
+    });
+
+    const sorted = Array.from(bestByHeight.values()).sort(
+      (a, b) =>
+        (b.level.height || 0) - (a.level.height || 0) ||
+        (b.level.bitrate || 0) - (a.level.bitrate || 0)
+    );
+
+    qualitySelect.innerHTML = "";
+
+    const autoOpt = document.createElement("option");
+    autoOpt.value = "-1";
+    autoOpt.textContent = "Auto";
+    qualitySelect.appendChild(autoOpt);
+
+    sorted.forEach(({ level, index }) => {
+      const opt = document.createElement("option");
+      opt.value = String(index);
+      opt.textContent = formatLevelLabel(level, index);
+      qualitySelect.appendChild(opt);
+    });
+
+    qualitySelect.value = "-1";
+    qualitySelect.dataset.mode = "auto";
+    qualitySelect.hidden = false;
+  };
+
+  const updateAutoLabel = () => {
+    const autoOpt = qualitySelect.querySelector('option[value="-1"]');
+    if (!autoOpt) return;
+    const current = hls.levels?.[hls.currentLevel];
+    if (hls.autoLevelEnabled && current?.height) {
+      autoOpt.textContent = `Auto (${current.height}p)`;
+    } else {
+      autoOpt.textContent = "Auto";
+    }
+  };
+
+  const HlsCtor = window.Hls;
+  if (HlsCtor?.Events) {
+    hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
+      populate();
+      updateAutoLabel();
+    });
+
+    hls.on(HlsCtor.Events.LEVEL_SWITCHED, () => {
+      updateAutoLabel();
+    });
+
+    hls.on(HlsCtor.Events.ERROR, (_event, data) => {
+      if (!data?.fatal) return;
+      if (data.type === HlsCtor.ErrorTypes.NETWORK_ERROR) {
+        hls.startLoad();
+      } else if (data.type === HlsCtor.ErrorTypes.MEDIA_ERROR) {
+        hls.recoverMediaError();
+      } else {
+        destroyActiveHls();
+        showToast?.("Stream playback encountered an error.", "error");
+      }
+    });
+  }
+
+  qualitySelect.addEventListener("change", (e) => {
+    const selected = Number(e.target.value);
+    if (Number.isNaN(selected) || selected < 0) {
+      hls.currentLevel = -1;
+      qualitySelect.dataset.mode = "auto";
+      updateAutoLabel();
+      showToast?.("Quality set to Auto", "info");
+    } else {
+      hls.currentLevel = selected;
+      qualitySelect.dataset.mode = "manual";
+      const label = e.target.options[e.target.selectedIndex]?.textContent || "Manual";
+      updateAutoLabel();
+      showToast?.(`Quality set to ${label}`, "info");
+    }
+  });
+}
+
+/**
+ * Attach MP4 or HLS (.m3u8) stream to the <video> element.
+ * For .m3u8: prefers hls.js on MSE-capable browsers, falls back to native HLS
+ * for Safari/iOS, and plays .mp4 normally.
+ */
+async function attachSource(videoEl, rawUrl, { qualitySelect, showToast } = {}) {
+  destroyActiveHls();
+  if (qualitySelect) {
+    qualitySelect.hidden = true;
+    qualitySelect.innerHTML = '<option value="-1" selected>Auto</option>';
+  }
+
   const url = resolveMediaUrl(rawUrl);
   const isHls = /\.m3u8(\?|$)/i.test(url);
 
@@ -47,29 +203,32 @@ async function attachSource(videoEl, rawUrl) {
     return null;
   }
 
+  // Prefer hls.js when MSE is supported so adaptive ABR & manual quality switching work consistently
+  try {
+    const HlsCtor = await ensureHlsLoaded();
+    if (HlsCtor && HlsCtor.isSupported()) {
+      const hls = new HlsCtor({
+        enableWorker: true,
+        lowLatencyMode: false,
+      });
+      activeHls = hls;
+      setupQualitySelector(hls, qualitySelect, showToast);
+      hls.loadSource(url);
+      hls.attachMedia(videoEl);
+      return hls;
+    }
+  } catch (err) {
+    console.warn("[player] hls.js load failed, checking native HLS fallback:", err);
+  }
+
+  // Native HLS fallback for Safari / iOS
   if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
     videoEl.src = url;
     return null;
   }
 
-  if (!window.Hls) {
-    await new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";
-      script.onload = resolve;
-      script.onerror = reject;
-      document.head.appendChild(script);
-    });
-  }
-
-  if (window.Hls && window.Hls.isSupported()) {
-    const hls = new window.Hls({ enableWorker: true });
-    hls.loadSource(url);
-    hls.attachMedia(videoEl);
-    return hls;
-  }
-
   videoEl.src = url;
+  showToast?.("Your browser does not support HLS playback.", "error");
   return null;
 }
 
@@ -128,8 +287,9 @@ export async function initWatchPage({ showToast }) {
 
   gate.classList.add("hidden");
 
+  const qualitySelect = document.getElementById("ctrl-quality");
   const streamToPlay = isTrailerMode ? movie.trailerUrl : movie.streamUrl;
-  await attachSource(video, streamToPlay);
+  await attachSource(video, streamToPlay, { qualitySelect, showToast });
 
   // Restore saved playback position for full features
   if (!isTrailerMode) {
@@ -182,8 +342,18 @@ export async function initWatchPage({ showToast }) {
     }
   }
 
-  playToggle?.addEventListener("click", togglePlayback);
-  centerBtn?.addEventListener("click", togglePlayback);
+  playToggle?.addEventListener("click", () => {
+    togglePlayback();
+    bumpActivity();
+  });
+  centerBtn?.addEventListener("click", () => {
+    if (!video.paused && shell.classList.contains("idle")) {
+      bumpActivity();
+      return;
+    }
+    togglePlayback();
+    bumpActivity();
+  });
   backBtn?.addEventListener("click", () => {
     video.currentTime = Math.max(0, video.currentTime - 10);
   });
@@ -272,17 +442,42 @@ export async function initWatchPage({ showToast }) {
     }
   });
 
-  // Auto-hide controls after 3s of pointer inactivity while playing
+  // Auto-hide controls cleanly after inactivity while playing
   let idleTimer = null;
-  function bumpActivity() {
-    shell.classList.remove("idle");
+  function isInteractingWithControls() {
+    const active = document.activeElement;
+    return active === qualitySelect || active === speedSelect;
+  }
+  function scheduleHide() {
     clearTimeout(idleTimer);
-    if (!video.paused) {
-      idleTimer = setTimeout(() => shell.classList.add("idle"), 3000);
+    if (!video.paused && !video.ended && !isInteractingWithControls()) {
+      idleTimer = setTimeout(() => {
+        if (!video.paused && !video.ended && !isInteractingWithControls()) {
+          shell.classList.add("idle");
+        }
+      }, 2800);
     }
   }
+  function bumpActivity() {
+    shell.classList.remove("idle");
+    scheduleHide();
+  }
   shell.addEventListener("mousemove", bumpActivity);
-  shell.addEventListener("touchstart", bumpActivity, { passive: true });
+  shell.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#player-controls")) {
+      bumpActivity();
+    }
+  });
+  qualitySelect?.addEventListener("focus", () => {
+    clearTimeout(idleTimer);
+    shell.classList.remove("idle");
+  });
+  qualitySelect?.addEventListener("blur", scheduleHide);
+  speedSelect?.addEventListener("focus", () => {
+    clearTimeout(idleTimer);
+    shell.classList.remove("idle");
+  });
+  speedSelect?.addEventListener("blur", scheduleHide);
 
   // ── Watch-Time Telemetry Engine ───────────────────────────────────────────
   let unloggedSeconds = 0;
@@ -341,12 +536,14 @@ export async function initWatchPage({ showToast }) {
   });
 
   video.addEventListener("pause", () => {
+    clearTimeout(idleTimer);
     setPlayIcon(false);
     shell.classList.remove("idle");
     flushWatchBatch("pause");
   });
 
   video.addEventListener("ended", () => {
+    clearTimeout(idleTimer);
     setPlayIcon(false);
     shell.classList.remove("idle");
     flushWatchBatch("ended");
@@ -360,6 +557,7 @@ export async function initWatchPage({ showToast }) {
 
   window.addEventListener("beforeunload", () => {
     flushWatchBatch("unload");
+    destroyActiveHls();
   });
 
   if (telemetryStatusEl) {

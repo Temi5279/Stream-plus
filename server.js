@@ -54,6 +54,14 @@ app.get("/404.html", (_req, res) => {
   res.sendFile(path.join(__dirname, "404.html"));
 });
 
+// Serve installed hls.js bundle locally (zero-bundler setup)
+app.use(
+  "/vendor/hls",
+  express.static(path.join(__dirname, "node_modules", "hls.js", "dist"), {
+    dotfiles: "ignore",
+  })
+);
+
 for (const dir of staticDirs) {
   app.use(
     `/${dir}`,
