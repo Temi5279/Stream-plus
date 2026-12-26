@@ -25,7 +25,7 @@ import {
   redirectToLanding,
   buildAuthRedirectUrl,
 } from "./guard.js";
-import { initWatchPage } from "./player.js?v=3";
+import { initWatchPage } from "./player.js?v=5";
 import {
   initAnalytics,
   getAnalyticsConsent,
@@ -674,8 +674,11 @@ export function createMovieCard(movie, { isRented = false, progressPercent = 0, 
           <span>${escapeHtml(movie.genre)}</span>
           <span class="card-dot"></span>
           <span>${movie.year}</span>
-          <span class="card-dot"></span>
-          <span>${escapeHtml(movie.duration)}</span>
+          ${
+            movie.duration
+              ? `<span class="card-dot"></span><span>${escapeHtml(movie.duration)}</span>`
+              : `<span class="card-dot"></span><span>${escapeHtml(movie.quality)}</span>`
+          }
         </div>
       </div>
     </div>

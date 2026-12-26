@@ -20,7 +20,11 @@ import {
   savePlaybackProgress,
   getPlaybackProgress,
 } from "./db.js";
-import { checkPlaybackGuard, buildAuthRedirectUrl } from "./guard.js";
+import {
+  checkPlaybackGuard,
+  buildAuthRedirectUrl,
+  getActiveSession,
+} from "./guard.js";
 
 /**
  * Format seconds into M:SS or H:MM:SS.
@@ -34,9 +38,36 @@ function formatTime(totalSeconds) {
   return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${mins}:${pad(secs)}`;
 }
 
+/**
+ * Format seconds into a compact metadata badge label (e.g. "10m 34s", "1h 05m", "42s").
+ */
+function formatDurationBadge(totalSeconds) {
+  const s = Math.floor(Number(totalSeconds) || 0);
+  if (!Number.isFinite(s) || s <= 0) return "";
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  if (hrs > 0) return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+  if (mins > 0) return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+  return `${secs}s`;
+}
+
+const MEDIA_HOST = "media.watchstream.app";
+const MEDIA_TOKEN_ENDPOINT = "https://media.watchstream.app/_token";
+const TOKEN_REFRESH_INTERVAL_MS = 4 * 60 * 1000; // Refresh every 4 minutes before the 5-minute cookie expires
+
 let activeHls = null;
+let tokenRefreshTimer = null;
+
+function stopTokenRefresh() {
+  if (tokenRefreshTimer !== null) {
+    clearInterval(tokenRefreshTimer);
+    tokenRefreshTimer = null;
+  }
+}
 
 function destroyActiveHls() {
+  stopTokenRefresh();
   if (activeHls) {
     try {
       activeHls.destroy();
@@ -45,6 +76,60 @@ function destroyActiveHls() {
     }
     activeHls = null;
   }
+}
+
+/**
+ * Extract the top-level <folder> segment from a media.watchstream.app HLS URL.
+ * Example: https://media.watchstream.app/hls-test/master.m3u8 -> "hls-test"
+ */
+function extractMediaFolder(streamUrl) {
+  try {
+    const parsed = new URL(streamUrl, window.location.href);
+    if (parsed.hostname.toLowerCase() !== MEDIA_HOST) return "";
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    const folder = segments[0] ? decodeURIComponent(segments[0]).trim() : "";
+    if (!folder || folder === "." || folder === "..") return "";
+    return folder;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Request/refresh the Cloudflare Worker signed `ws` cookie for <folder>.
+ * Always pulls the current Supabase session so refreshed access tokens are used.
+ */
+async function requestSignedMediaCookie(folder) {
+  const session = await getActiveSession();
+  const accessToken = session?.access_token;
+  if (!accessToken) {
+    throw new Error("Sign in required to authorize stream playback.");
+  }
+
+  const tokenUrl = `${MEDIA_TOKEN_ENDPOINT}?folder=${encodeURIComponent(folder)}`;
+  const response = await fetch(tokenUrl, {
+    method: "GET",
+    credentials: "include",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Stream authorization failed (${response.status}).`);
+  }
+}
+
+function startTokenRefresh(folder) {
+  stopTokenRefresh();
+  if (!folder) return;
+  tokenRefreshTimer = setInterval(async () => {
+    try {
+      await requestSignedMediaCookie(folder);
+    } catch (err) {
+      console.warn("[player] Signed cookie refresh failed:", err?.message || err);
+    }
+  }, TOKEN_REFRESH_INTERVAL_MS);
 }
 
 function loadScript(src) {
@@ -203,6 +288,19 @@ async function attachSource(videoEl, rawUrl, { qualitySelect, showToast } = {}) 
     return null;
   }
 
+  // Authorize Cloudflare R2 HLS stream cookie before loading .m3u8 manifest
+  const folder = extractMediaFolder(url);
+  if (folder) {
+    try {
+      await requestSignedMediaCookie(folder);
+      startTokenRefresh(folder);
+    } catch (err) {
+      console.warn("[player] Stream token request failed:", err?.message || err);
+      showToast?.("Unable to authorize stream playback. Please try again.", "error");
+      return null;
+    }
+  }
+
   // Prefer hls.js when MSE is supported so adaptive ABR & manual quality switching work consistently
   try {
     const HlsCtor = await ensureHlsLoaded();
@@ -210,6 +308,9 @@ async function attachSource(videoEl, rawUrl, { qualitySelect, showToast } = {}) 
       const hls = new HlsCtor({
         enableWorker: true,
         lowLatencyMode: false,
+        xhrSetup: (xhr) => {
+          xhr.withCredentials = true;
+        },
       });
       activeHls = hls;
       setupQualitySelector(hls, qualitySelect, showToast);
@@ -223,6 +324,7 @@ async function attachSource(videoEl, rawUrl, { qualitySelect, showToast } = {}) 
 
   // Native HLS fallback for Safari / iOS
   if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
+    videoEl.crossOrigin = "use-credentials";
     videoEl.src = url;
     return null;
   }
@@ -278,7 +380,7 @@ export async function initWatchPage({ showToast }) {
 
   // Check playback permissions unless previewing trailer
   const guardResult = isTrailerMode
-    ? { allowed: true, reason: "trailer", session: null }
+    ? { allowed: true, reason: "trailer", session: activeSession.session }
     : await checkPlaybackGuard(movie);
 
   if (!guardResult.allowed) {
@@ -296,6 +398,20 @@ export async function initWatchPage({ showToast }) {
 
   const qualitySelect = document.getElementById("ctrl-quality");
   const streamToPlay = isTrailerMode ? movie.trailerUrl : movie.streamUrl;
+
+  // Auto-detect and show the real video duration once stream metadata loads
+  const syncRealDuration = () => {
+    const label = formatDurationBadge(video.duration);
+    if (!label) return;
+    const durationPill = document.getElementById("watch-meta-duration");
+    if (durationPill) {
+      durationPill.textContent = label;
+      durationPill.hidden = false;
+    }
+  };
+  video.addEventListener("loadedmetadata", syncRealDuration);
+  video.addEventListener("durationchange", syncRealDuration);
+
   await attachSource(video, streamToPlay, { qualitySelect, showToast });
 
   // Restore saved playback position for full features
@@ -595,10 +711,13 @@ function populateFilmDetails(movie, isTrailerMode) {
   }
 
   if (metaEl) {
+    const durationMarkup = movie.duration
+      ? `<span class="meta-pill" id="watch-meta-duration">${movie.duration}</span>`
+      : `<span class="meta-pill" id="watch-meta-duration" hidden></span>`;
     metaEl.innerHTML = `
       <span class="meta-pill">${movie.genre}</span>
       <span class="meta-pill">${movie.year}</span>
-      <span class="meta-pill">${movie.duration}</span>
+      ${durationMarkup}
       <span class="meta-pill">${movie.quality}</span>
       <span class="meta-pill">${movie.rating}</span>
     `;
