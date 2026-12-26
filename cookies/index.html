@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Cookie &amp; Local Storage Policy — WatchStream Plus</title>
+    <meta
+      name="description"
+      content="Learn exactly which cookies, local storage keys, service worker caches, and third-party session technologies WatchStream Plus uses."
+    />
+    <meta name="theme-color" content="#07080C" />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="../manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/style.css" />
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    <script type="module" src="../js/ui.js"></script>
+  </head>
+  <body data-page="legal" data-legal-doc="cookies">
+    <div id="navbar-host"></div>
+
+    <main class="legal-page-main">
+      <header class="legal-header">
+        <span class="page-kicker">Legal &amp; Compliance</span>
+        <h1 class="page-title">Cookie &amp; Local Storage Policy</h1>
+        <p class="page-subtitle">
+          A transparent inventory of every browser storage key, strictly necessary session token,
+          offline cache, and third-party cookie used across plus.watchstream.app.
+        </p>
+        <div class="legal-header-badges">
+          <span class="legal-badge gold">
+            <i data-lucide="calendar"></i>
+            <span>Last Updated: December 2026</span>
+          </span>
+          <span class="legal-badge">
+            <i data-lucide="globe"></i>
+            <span>plus.watchstream.app</span>
+          </span>
+          <span class="legal-badge">
+            <i data-lucide="shield-check"></i>
+            <span>Zero Ad-Tracking Cookies</span>
+          </span>
+        </div>
+      </header>
+
+      <details class="legal-toc-mobile">
+        <summary>
+          <span>Table of Contents</span>
+          <i data-lucide="chevron-down"></i>
+        </summary>
+        <div class="legal-toc-mobile-body">
+          <ul class="legal-toc-list">
+            <li><a href="#sec-01"><span class="legal-toc-num">01</span><span>What Are Cookies &amp; Local Storage?</span></a></li>
+            <li><a href="#sec-02"><span class="legal-toc-num">02</span><span>Why We Do Not Run Ad Trackers</span></a></li>
+            <li><a href="#sec-03"><span class="legal-toc-num">03</span><span>Exact Storage Keys We Use</span></a></li>
+            <li><a href="#sec-04"><span class="legal-toc-num">04</span><span>Service Worker &amp; PWA Caching</span></a></li>
+            <li><a href="#sec-05"><span class="legal-toc-num">05</span><span>Third-Party Cookies &amp; Infrastructure</span></a></li>
+            <li><a href="#sec-06"><span class="legal-toc-num">06</span><span>Managing &amp; Disabling Browser Storage</span></a></li>
+            <li><a href="#sec-07"><span class="legal-toc-num">07</span><span>Impact of Blocking Necessary Storage</span></a></li>
+            <li><a href="#sec-08"><span class="legal-toc-num">08</span><span>Policy Updates &amp; Contact</span></a></li>
+          </ul>
+        </div>
+      </details>
+
+      <div class="legal-layout">
+        <aside class="legal-toc" aria-label="Table of Contents">
+          <div class="legal-toc-title">On This Page</div>
+          <ul class="legal-toc-list">
+            <li><a href="#sec-01"><span class="legal-toc-num">01</span><span>Cookies &amp; Local Storage</span></a></li>
+            <li><a href="#sec-02"><span class="legal-toc-num">02</span><span>No Ad Trackers</span></a></li>
+            <li><a href="#sec-03"><span class="legal-toc-num">03</span><span>Exact Storage Keys</span></a></li>
+            <li><a href="#sec-04"><span class="legal-toc-num">04</span><span>PWA &amp; Service Worker</span></a></li>
+            <li><a href="#sec-05"><span class="legal-toc-num">05</span><span>Third-Party Cookies</span></a></li>
+            <li><a href="#sec-06"><span class="legal-toc-num">06</span><span>Managing Storage</span></a></li>
+            <li><a href="#sec-07"><span class="legal-toc-num">07</span><span>Impact of Blocking</span></a></li>
+            <li><a href="#sec-08"><span class="legal-toc-num">08</span><span>Updates &amp; Contact</span></a></li>
+          </ul>
+
+          <div class="legal-doc-switcher">
+            <div class="legal-toc-title">Legal Documents</div>
+            <nav class="legal-doc-links" aria-label="Legal documents">
+              <a href="../privacy/">Privacy Policy</a>
+              <a href="../terms/">Terms of Service</a>
+              <a href="../cookies/" class="current">Cookie Policy</a>
+              <a href="../refunds/">Refund Policy</a>
+              <a href="../legal/">Legal &amp; DMCA</a>
+            </nav>
+          </div>
+        </aside>
+
+        <article class="legal-body">
+          <p class="legal-intro">
+            This Cookie &amp; Local Storage Policy explains how WatchStream Plus
+            (<strong>plus.watchstream.app</strong>) uses cookies, HTML5 <code>localStorage</code>,
+            and Progressive Web App (“PWA”) cache storage to keep you signed in, resume playback
+            seamlessly, protect Box Office entitlements, and queue watch-time telemetry reliably
+            when offline. It should be read alongside our <a href="../privacy/">Privacy Policy</a>.
+          </p>
+
+          <section class="legal-section" id="sec-01">
+            <div class="legal-section-head">
+              <span class="legal-section-num">01</span>
+              <h2>What Are Cookies &amp; Local Storage?</h2>
+            </div>
+            <p>
+              <strong>Cookies</strong> are small text files placed on your device by a website or
+              third-party service when your browser loads a page. Cookies are typically sent back
+              with subsequent HTTP requests and are commonly used by authentication systems, payment
+              checkouts, and security layers.
+            </p>
+            <p>
+              <strong>Browser Local Storage</strong> (<code>window.localStorage</code>) is an
+              on-device key-value store managed exclusively by your browser and never transmitted
+              automatically inside HTTP request headers. <strong>Cache Storage</strong> is used by
+              our service worker (<code>sw.js</code>) to store static interface assets so the
+              WatchStream Plus app opens quickly and functions gracefully on unstable networks.
+            </p>
+          </section>
+
+          <section class="legal-section" id="sec-02">
+            <div class="legal-section-head">
+              <span class="legal-section-num">02</span>
+              <h2>Zero Advertising or Cross-Site Tracking Cookies</h2>
+            </div>
+            <p>
+              WatchStream Plus does <strong>not</strong> load advertising SDKs, retargeting pixels,
+              social-media tracking widgets, or cross-site fingerprinting scripts. All storage keys
+              set directly by WatchStream Plus are either strictly necessary to deliver core
+              authenticated features you explicitly request or strictly functional to support video
+              playback continuity and offline reliability.
+            </p>
+            <div class="legal-callout gold">
+              <strong>No Tracking Banners Required:</strong> Because WatchStream Plus uses only
+              strictly necessary authentication tokens, functional playback state, and resilient
+              offline telemetry queuing—with zero marketing or behavioral profiling cookies—we keep
+              your screening room free from intrusive consent pop-ups.
+            </div>
+          </section>
+
+          <section class="legal-section" id="sec-03">
+            <div class="legal-section-head">
+              <span class="legal-section-num">03</span>
+              <h2>Exact Storage Keys Used by WatchStream Plus</h2>
+            </div>
+            <p>
+              The table below lists every first-party key written by WatchStream Plus and its
+              Supabase authentication client in your browser:
+            </p>
+            <div class="legal-table-wrap">
+              <table class="legal-table">
+                <thead>
+                  <tr>
+                    <th>Key / Name</th>
+                    <th>Mechanism</th>
+                    <th>Category</th>
+                    <th>Purpose &amp; Retention</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>sb-enpqbtfhtffenibxqvqk-auth-token</code></td>
+                    <td><code>localStorage</code></td>
+                    <td>Strictly Necessary</td>
+                    <td>Stores your encrypted Supabase Auth access and refresh tokens so you remain signed in across tabs and visits. Automatically cleared upon Sign Out.</td>
+                  </tr>
+                  <tr>
+                    <td><code>ws_plus_watch_progress</code></td>
+                    <td><code>localStorage</code></td>
+                    <td>Functional</td>
+                    <td>Saves per-film playback timestamp, total duration, and percentage watched so you can pick up right where you left off. Persists until cleared by you.</td>
+                  </tr>
+                  <tr>
+                    <td><code>ws_plus_watch_history</code></td>
+                    <td><code>localStorage</code></td>
+                    <td>Functional</td>
+                    <td>Stores a lightweight local summary of watched films and accumulated seconds for instant Library rendering prior to remote sync. Persists until cleared.</td>
+                  </tr>
+                  <tr>
+                    <td><code>ws_plus_telemetry_queue</code></td>
+                    <td><code>localStorage</code></td>
+                    <td>Strictly Necessary / Operational</td>
+                    <td>Temporarily buffers up to the 100 most recent unsent <code>watch_logs</code> batches if your connection drops during playback, retrying automatically once online and emptying upon confirmed insert.</td>
+                  </tr>
+                  <tr>
+                    <td><code>ws_plus_demo_rentals</code></td>
+                    <td><code>localStorage</code></td>
+                    <td>Functional / Fallback</td>
+                    <td>Records active 48-hour rental preview state when remote Supabase entitlement verification is unreachable or in local resilience mode.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="legal-section" id="sec-04">
+            <div class="legal-section-head">
+              <span class="legal-section-num">04</span>
+              <h2>Service Worker &amp; PWA Offline Caching</h2>
+            </div>
+            <p>
+              When you visit WatchStream Plus in a modern browser, our lightweight service worker
+              (<code>/sw.js</code>) creates a versioned Cache Storage bucket
+              (<code>watchstream-plus-v3</code>) containing strictly public application-shell
+              resources: HTML page shells, <code>css/style.css</code>, <code>js/*.js</code> modules,
+              <code>manifest.json</code>, app icons, and film poster images.
+            </p>
+            <ul>
+              <li>
+                <strong>Never Cached:</strong> Video stream segments (<code>range</code> requests),
+                Supabase Auth responses, private rental checks, and Creem checkout requests bypass
+                the service worker cache entirely so access controls and billing always stay live.
+              </li>
+              <li>
+                <strong>Automatic Cleanup:</strong> Whenever we ship a new cache version, older
+                caches are deleted automatically during the service worker's <code>activate</code>
+                lifecycle.
+              </li>
+            </ul>
+          </section>
+
+          <section class="legal-section" id="sec-05">
+            <div class="legal-section-head">
+              <span class="legal-section-num">05</span>
+              <h2>Third-Party Cookies &amp; External Infrastructure</h2>
+            </div>
+            <p>
+              Certain trusted partners that power WatchStream Plus may set their own strictly
+              necessary security, session, or fraud-prevention cookies when you interact with their
+              endpoints:
+            </p>
+            <div class="legal-table-wrap">
+              <table class="legal-table">
+                <thead>
+                  <tr>
+                    <th>Provider</th>
+                    <th>Cookie / Storage Purpose</th>
+                    <th>More Information</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Supabase</strong></td>
+                    <td>Authenticated session continuity, token refresh, and CSRF/security handling across auth endpoints.</td>
+                    <td>Supabase Privacy Documentation</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Cloudflare (R2 &amp; Edge)</strong></td>
+                    <td>Bot mitigation, DDoS protection, rate limiting, and security verification tokens (e.g., <code>__cf_bm</code> or <code>cf_clearance</code> when edge challenges apply).</td>
+                    <td>Cloudflare Cookie Policy</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Creem (Merchant of Record)</strong></td>
+                    <td>Checkout session integrity, payment fraud detection, currency/tax region selection, and billing receipt verification during Box Office purchases.</td>
+                    <td>Creem Checkout Privacy &amp; Terms</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              We also load web fonts (Google Fonts: <em>Inter</em> and <em>Plus Jakarta Sans</em>)
+              and the Lucide icon script from public CDNs to render typography and icons cleanly;
+              these assets are subject to the respective CDN providers' standard request-logging
+              policies.
+            </p>
+          </section>
+
+          <section class="legal-section" id="sec-06">
+            <div class="legal-section-head">
+              <span class="legal-section-num">06</span>
+              <h2>How to Manage, Clear, or Disable Cookies &amp; Storage</h2>
+            </div>
+            <p>
+              You retain full control over cookies, local storage, and service worker caches through
+              your browser settings at any time:
+            </p>
+            <ul>
+              <li>
+                <strong>Clear Site Data:</strong> Open your browser's Privacy/Site Settings (or
+                Developer Tools → Application → Storage) and clear data for
+                <code>plus.watchstream.app</code> to remove all auth tokens, resume timestamps,
+                queued telemetry, and cached app files.
+              </li>
+              <li>
+                <strong>Disable Cookies Globally:</strong> Configure Chrome, Safari, Firefox, Edge,
+                or Brave to block third-party cookies, clear cookies on exit, or browse in a
+                Private/Incognito window.
+              </li>
+              <li>
+                <strong>Unregister the Service Worker:</strong> Remove installed PWA site data via
+                your device's app settings or browser Application tab to stop offline asset caching.
+              </li>
+              <li>
+                <strong>Reset Your Session Instantly:</strong> Clicking <em>Sign Out</em> in the
+                WatchStream Plus profile menu or Library header immediately invalidates and clears
+                your active Supabase session token.
+              </li>
+            </ul>
+          </section>
+
+          <section class="legal-section" id="sec-07">
+            <div class="legal-section-head">
+              <span class="legal-section-num">07</span>
+              <h2>Impact of Disabling Strictly Necessary Storage</h2>
+            </div>
+            <p>
+              Please note that blocking strictly necessary cookies or <code>localStorage</code> may
+              prevent key features of WatchStream Plus from functioning correctly: you may be unable
+              to stay signed in, access your protected <code>/library/</code> page, unlock paid Box
+              Office streams, resume films where you left off, or complete checkout with Creem.
+            </p>
+          </section>
+
+          <section class="legal-section" id="sec-08">
+            <div class="legal-section-head">
+              <span class="legal-section-num">08</span>
+              <h2>Policy Updates &amp; Contact Information</h2>
+            </div>
+            <p>
+              We update this Cookie &amp; Local Storage Policy whenever we add, remove, or modify
+              browser storage keys or third-party infrastructure providers. The “Last Updated” badge
+              at the top of this page reflects the most recent revision.
+            </p>
+            <div class="legal-contact-grid">
+              <div class="legal-contact-card">
+                <div class="legal-contact-label">Privacy &amp; Cookie Inquiries</div>
+                <a href="mailto:privacy@plus.watchstream.app">privacy@plus.watchstream.app</a>
+                <p>Questions about storage keys, telemetry queues, or browser data rights.</p>
+              </div>
+              <div class="legal-contact-card">
+                <div class="legal-contact-label">Full Privacy Policy</div>
+                <a href="../privacy/">Read Privacy Policy</a>
+                <p>Details on GDPR, UK GDPR, CCPA/CPRA rights, and data retention periods.</p>
+              </div>
+            </div>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <div id="footer-host"></div>
+  </body>
+</html>

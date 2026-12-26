@@ -9,7 +9,17 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = "0.0.0.0";
 
-const pageRoutes = ["auth", "box-office", "library", "watch"];
+const pageRoutes = [
+  "auth",
+  "box-office",
+  "library",
+  "watch",
+  "privacy",
+  "terms",
+  "cookies",
+  "refunds",
+  "legal",
+];
 const staticDirs = ["assets", "css", "js", ...pageRoutes];
 
 // Ensure clean folder routes include a trailing slash so relative asset URLs resolve cleanly.

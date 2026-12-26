@@ -184,6 +184,12 @@ function initOfflineIndicator() {
 
 /* ── Shared Chrome: Navbar, Mobile Bottom Bar & Footer ────────────────────── */
 
+function applyAuthChromeState(session) {
+  const signedIn = Boolean(session?.user);
+  document.body.classList.toggle("is-authenticated", signedIn);
+  document.body.classList.toggle("is-unauthenticated", !signedIn);
+}
+
 export function renderNavbar(activePage = "home") {
   const host = document.getElementById("navbar-host");
   if (!host) return;
@@ -244,11 +250,24 @@ export function renderNavbar(activePage = "home") {
   const onScroll = () => nav?.classList.toggle("scrolled", window.scrollY > 24);
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+
+  if (
+    !document.body.classList.contains("is-authenticated") &&
+    !document.body.classList.contains("is-unauthenticated")
+  ) {
+    document.body.classList.add("is-unauthenticated");
+  }
   updateInstallButtons();
 }
 
 export function renderMobileBottomNav(activePage = "home", session = null) {
-  let nav = document.getElementById("mobile-bottom-nav");
+  const existing = document.getElementById("mobile-bottom-nav");
+  if (!session?.user) {
+    existing?.remove();
+    return;
+  }
+
+  let nav = existing;
   if (!nav) {
     nav = document.createElement("nav");
     nav.id = "mobile-bottom-nav";
@@ -257,11 +276,7 @@ export function renderMobileBottomNav(activePage = "home", session = null) {
     document.body.appendChild(nav);
   }
 
-  const isSignedIn = Boolean(session?.user);
   const tabClass = (page) => `mobile-tab${activePage === page ? " active" : ""}`;
-  const accountHref = isSignedIn ? appPath("library/") : appPath("auth/");
-  const accountLabel = isSignedIn ? "Profile" : "Account";
-  const accountIcon = isSignedIn ? "user-check" : "user";
   const accountActive = activePage === "auth";
 
   nav.innerHTML = `
@@ -277,9 +292,9 @@ export function renderMobileBottomNav(activePage = "home", session = null) {
       <i data-lucide="bookmark"></i>
       <span>Library</span>
     </a>
-    <a href="${accountHref}" class="${accountActive ? "mobile-tab active" : "mobile-tab"}" id="mobile-tab-account">
-      <i data-lucide="${accountIcon}"></i>
-      <span>${accountLabel}</span>
+    <a href="${appPath("library/")}" class="${accountActive ? "mobile-tab active" : "mobile-tab"}" id="mobile-tab-account">
+      <i data-lucide="user-check"></i>
+      <span>Profile</span>
     </a>
   `;
 
@@ -292,23 +307,34 @@ export function renderFooter() {
 
   host.innerHTML = `
     <footer class="site-footer">
-      <div class="footer-inner">
-        <a href="${appPath("")}" class="brand">
-          <span class="brand-mark" aria-hidden="true"><i data-lucide="play"></i></span>
-          <span class="brand-text">WatchStream</span>
-          <span class="brand-plus">Plus</span>
-        </a>
-        <div class="footer-links">
-          <a href="${appPath("")}">Home</a>
-          <a href="${appPath("box-office/")}">Box Office</a>
-          <a href="${appPath("library/")}">My Library</a>
-          <a href="${appPath("auth/")}">Account</a>
-          <button type="button" class="footer-install-btn" id="footer-install-btn" hidden>
-            <i data-lucide="download"></i>
-            <span>Install App</span>
-          </button>
+      <div class="footer-shell">
+        <div class="footer-inner">
+          <a href="${appPath("")}" class="brand">
+            <span class="brand-mark" aria-hidden="true"><i data-lucide="play"></i></span>
+            <span class="brand-text">WatchStream</span>
+            <span class="brand-plus">Plus</span>
+          </a>
+          <div class="footer-links">
+            <a href="${appPath("")}">Home</a>
+            <a href="${appPath("box-office/")}">Box Office</a>
+            <a href="${appPath("library/")}">My Library</a>
+            <a href="${appPath("auth/")}">Account</a>
+            <button type="button" class="footer-install-btn" id="footer-install-btn" hidden>
+              <i data-lucide="download"></i>
+              <span>Install App</span>
+            </button>
+          </div>
         </div>
-        <div class="footer-copy">© 2026 WatchStream Plus · plus.watchstream.app</div>
+        <div class="footer-bottom">
+          <nav class="footer-legal-links" aria-label="Legal and compliance">
+            <a href="${appPath("privacy/")}">Privacy Policy</a>
+            <a href="${appPath("terms/")}">Terms of Service</a>
+            <a href="${appPath("cookies/")}">Cookie Policy</a>
+            <a href="${appPath("refunds/")}">Refund Policy</a>
+            <a href="${appPath("legal/")}">Legal &amp; DMCA</a>
+          </nav>
+          <div class="footer-copy">© 2026 WatchStream Plus · plus.watchstream.app</div>
+        </div>
       </div>
     </footer>
   `;
@@ -940,6 +966,57 @@ function escapeHtml(value) {
   });
 }
 
+/* ── Legal Pages TOC Scroll-Spy & Mobile Collapsible Drawer ───────────────── */
+
+function initLegalPage() {
+  const tocLinks = Array.from(
+    document.querySelectorAll('.legal-toc-list a[href^="#"], .legal-toc-mobile a[href^="#"]')
+  );
+  const mobileDetails = document.querySelector(".legal-toc-mobile");
+
+  tocLinks.forEach((link) => {
+    link.addEventListener("click", () => {
+      if (mobileDetails && link.closest(".legal-toc-mobile")) {
+        mobileDetails.open = false;
+      }
+    });
+  });
+
+  const sections = Array.from(document.querySelectorAll(".legal-section[id]"));
+  if (!sections.length || typeof IntersectionObserver === "undefined") return;
+
+  const setActive = (id) => {
+    document.querySelectorAll(".legal-toc-list a[href^='#']").forEach((a) => {
+      const isMatch = a.getAttribute("href") === `#${id}`;
+      a.classList.toggle("active", isMatch);
+      if (isMatch) {
+        a.setAttribute("aria-current", "true");
+      } else {
+        a.removeAttribute("aria-current");
+      }
+    });
+  };
+
+  setActive(sections[0].id);
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((e) => e.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible[0]?.target?.id) {
+        setActive(visible[0].target.id);
+      }
+    },
+    {
+      rootMargin: "-18% 0px -64% 0px",
+      threshold: 0,
+    }
+  );
+
+  sections.forEach((section) => observer.observe(section));
+}
+
 /* ── Global Bootstrap ─────────────────────────────────────────────────────── */
 
 async function bootstrap() {
@@ -949,9 +1026,11 @@ async function bootstrap() {
   renderFooter();
 
   const session = await bindNavbarSessionSync();
+  applyAuthChromeState(session);
   renderMobileBottomNav(page, session);
 
   supabase.auth.onAuthStateChange((event, nextSession) => {
+    applyAuthChromeState(nextSession);
     renderMobileBottomNav(page, nextSession);
     if (page === "home" && event !== "INITIAL_SESSION") {
       initHomePage(nextSession);
@@ -968,6 +1047,8 @@ async function bootstrap() {
     await initWatchPage({ showToast });
   } else if (page === "auth") {
     await initAuthPage();
+  } else if (page === "legal") {
+    initLegalPage();
   }
 
   window.lucide?.createIcons?.();
