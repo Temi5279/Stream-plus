@@ -95,29 +95,108 @@ function extractMediaFolder(streamUrl) {
   }
 }
 
+function createTokenAuthError(message, details = {}) {
+  const err = new Error(message);
+  err.tokenDetails = details;
+  return err;
+}
+
 /**
  * Request/refresh the Cloudflare Worker signed `ws` cookie for <folder>.
  * Always pulls the current Supabase session so refreshed access tokens are used.
  */
 async function requestSignedMediaCookie(folder) {
+  const tokenUrl = `${MEDIA_TOKEN_ENDPOINT}?folder=${encodeURIComponent(folder)}`;
   const session = await getActiveSession();
   const accessToken = session?.access_token;
   if (!accessToken) {
-    throw new Error("Sign in required to authorize stream playback.");
+    throw createTokenAuthError("Sign in required to authorize stream playback.", {
+      folder,
+      tokenUrl,
+      status: "NO_ACCESS_TOKEN",
+      body: "No active Supabase session access token found.",
+      networkError: "",
+    });
   }
 
-  const tokenUrl = `${MEDIA_TOKEN_ENDPOINT}?folder=${encodeURIComponent(folder)}`;
-  const response = await fetch(tokenUrl, {
-    method: "GET",
-    credentials: "include",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
+  let response;
+  try {
+    response = await fetch(tokenUrl, {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+  } catch (networkErr) {
+    const msg = networkErr?.message || String(networkErr);
+    throw createTokenAuthError(`Network error calling /_token: ${msg}`, {
+      folder,
+      tokenUrl,
+      status: "NETWORK_ERROR",
+      body: "(No HTTP response received — request threw before completion, e.g. CORS or network failure.)",
+      networkError: msg,
+    });
+  }
 
   if (!response.ok) {
-    throw new Error(`Stream authorization failed (${response.status}).`);
+    let bodyText = "";
+    try {
+      bodyText = await response.text();
+    } catch {
+      bodyText = "(Could not read response body)";
+    }
+    throw createTokenAuthError(`Stream authorization failed (${response.status}).`, {
+      folder,
+      tokenUrl,
+      status: `${response.status}${response.statusText ? ` ${response.statusText}` : ""}`,
+      body: bodyText.trim() || "(empty response body)",
+      networkError: "",
+    });
   }
+}
+
+/**
+ * Temporary diagnostic overlay shown inside #player-gate when /_token fails.
+ * Uses textContent for every dynamic value so error bodies render safely.
+ */
+function renderTokenDebugError(details = {}) {
+  const gate = document.getElementById("player-gate");
+  if (!gate) return;
+
+  gate.innerHTML = "";
+  gate.classList.remove("hidden");
+
+  const heading = document.createElement("h2");
+  heading.textContent = "Unable to authorize stream playback. Please try again.";
+  gate.appendChild(heading);
+
+  const box = document.createElement("div");
+  box.className = "token-debug-box";
+  box.setAttribute("role", "alert");
+
+  const addRow = (label, value, isPre = false) => {
+    const row = document.createElement("div");
+    row.className = "token-debug-row";
+    const labelEl = document.createElement("span");
+    labelEl.className = "token-debug-label";
+    labelEl.textContent = label;
+    const valEl = document.createElement(isPre ? "pre" : "code");
+    valEl.className = isPre ? "token-debug-body" : "token-debug-value";
+    valEl.textContent = value;
+    row.appendChild(labelEl);
+    row.appendChild(valEl);
+    box.appendChild(row);
+  };
+
+  addRow("Folder sent", details.folder || "(empty)");
+  addRow(
+    details.networkError ? "Fetch / Network Error" : "HTTP Status",
+    details.networkError || String(details.status || "Unknown")
+  );
+  addRow("Response Body", String(details.body ?? "(empty)"), true);
+
+  gate.appendChild(box);
 }
 
 function startTokenRefresh(folder) {
@@ -295,7 +374,14 @@ async function attachSource(videoEl, rawUrl, { qualitySelect, showToast } = {}) 
       await requestSignedMediaCookie(folder);
       startTokenRefresh(folder);
     } catch (err) {
-      console.warn("[player] Stream token request failed:", err?.message || err);
+      const details = err?.tokenDetails || {
+        folder,
+        status: "UNKNOWN_ERROR",
+        body: err?.message || String(err),
+        networkError: err?.message || "",
+      };
+      console.warn("[player] Stream token request failed:", details);
+      renderTokenDebugError(details);
       showToast?.("Unable to authorize stream playback. Please try again.", "error");
       return null;
     }

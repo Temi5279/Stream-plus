@@ -4478,3 +4478,46 @@ body[data-page="home"].is-unauthenticated .nav-pricing-link {
   color: var(--status-danger);
 }
 
+/* Temporary /_token error diagnostic overlay */
+.token-debug-box {
+  width: min(100%, 560px);
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(12, 14, 22, 0.92);
+  border: 1px solid rgba(239, 68, 68, 0.42);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  max-height: 55%;
+  overflow-y: auto;
+}
+
+.token-debug-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.token-debug-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #fca5a5;
+}
+
+.token-debug-value,
+.token-debug-body {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #f8fafc;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  margin: 0;
+  white-space: pre-wrap;
+}
