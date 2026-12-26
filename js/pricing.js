@@ -10,7 +10,6 @@
 
 export const PRICING_CONFIG = {
   storageKey: "ws_plus_geo_country",
-  overrideKey: "ws_plus_pricing_tier_override",
   defaultTier: "emerging",
   tier1Countries: [
     "US", "CA", "GB", "DE", "FR", "IT", "ES", "NL", "SE", "NO",
@@ -43,8 +42,8 @@ export const PRICING_CONFIG = {
     box_office: {
       id: "box_office",
       label: "Box Office",
-      global: { amount: "$4.99", period: "/ film" },
-      emerging: { amount: "$2.99", period: "/ film" },
+      global: { prefix: "From", amount: "$4.99", period: "/ film" },
+      emerging: { prefix: "From", amount: "$2.99", period: "/ film" },
       checkoutUrls: {
         global: "box-office/",
         emerging: "box-office/",
@@ -183,7 +182,7 @@ function isPlaceholderCheckoutUrl(url) {
   return !url || url.includes("REPLACE_");
 }
 
-function renderPricingTier(tier, countryCode, isManualOverride = false) {
+function renderPricingTier(tier, countryCode) {
   const section = document.getElementById("pricing");
   if (!section) return;
 
@@ -196,10 +195,20 @@ function renderPricingTier(tier, countryCode, isManualOverride = false) {
     if (!card) return;
 
     const price = plan[activeTier];
+    const prefixEl = card.querySelector("[data-price-prefix]");
     const amountEl = card.querySelector("[data-price-amount]");
     const periodEl = card.querySelector("[data-price-period]");
     const ctaEl = card.querySelector("[data-pricing-cta]");
 
+    if (prefixEl) {
+      if (price.prefix) {
+        prefixEl.textContent = price.prefix;
+        prefixEl.hidden = false;
+      } else {
+        prefixEl.textContent = "";
+        prefixEl.hidden = true;
+      }
+    }
     if (amountEl) amountEl.textContent = price.amount;
     if (periodEl) periodEl.textContent = price.period;
 
@@ -221,37 +230,17 @@ function renderPricingTier(tier, countryCode, isManualOverride = false) {
     }
   });
 
-  // Update region badge copy & toggle label
+  // Update non-clickable regional pricing status label
   const regionLabel = document.getElementById("pricing-region-label");
-  const toggleBtn = document.getElementById("pricing-tier-toggle");
-
   if (regionLabel) {
-    if (isManualOverride) {
-      regionLabel.textContent =
-        activeTier === "global"
-          ? "Previewing global pricing (USD)"
-          : "Previewing emerging market pricing (USD)";
-    } else if (activeTier === "global") {
+    if (activeTier === "global") {
       regionLabel.textContent = "Global pricing (USD)";
     } else if (isValidCountryCode(countryCode)) {
       const countryName = getCountryName(countryCode);
-      regionLabel.textContent = `Regional pricing for ${countryName}`;
+      regionLabel.textContent = `Regional pricing for ${countryName} (USD)`;
     } else {
-      regionLabel.textContent = "Regional emerging market pricing (USD)";
+      regionLabel.textContent = "Regional pricing (USD)";
     }
-  }
-
-  if (toggleBtn) {
-    toggleBtn.textContent =
-      activeTier === "global"
-        ? "Switch to emerging pricing"
-        : "Switch to global pricing";
-    toggleBtn.setAttribute(
-      "aria-label",
-      activeTier === "global"
-        ? "Preview emerging market pricing"
-        : "Preview global pricing"
-    );
   }
 }
 
@@ -259,35 +248,13 @@ export async function initPricing() {
   const section = document.getElementById("pricing");
   if (!section) return;
 
-  let detectedCountry = null;
-  const savedOverride = readSession(PRICING_CONFIG.overrideKey);
-  let activeTier =
-    savedOverride === "global" || savedOverride === "emerging"
-      ? savedOverride
-      : PRICING_CONFIG.defaultTier;
-  let isManualOverride = Boolean(savedOverride);
+  // Render default emerging tier immediately while country detection runs
+  renderPricingTier(PRICING_CONFIG.defaultTier, null);
 
-  // Render immediately so cards are always legible while geo-detection runs
-  renderPricingTier(activeTier, detectedCountry, isManualOverride);
-
-  // Bind manual preview toggle once
-  const toggleBtn = document.getElementById("pricing-tier-toggle");
-  if (toggleBtn && !toggleBtn.dataset.bound) {
-    toggleBtn.dataset.bound = "true";
-    toggleBtn.addEventListener("click", () => {
-      activeTier = activeTier === "global" ? "emerging" : "global";
-      isManualOverride = true;
-      writeSession(PRICING_CONFIG.overrideKey, activeTier);
-      renderPricingTier(activeTier, detectedCountry, isManualOverride);
-    });
-  }
-
-  // Silently detect country and apply regional pricing if user hasn't manually toggled
-  detectedCountry = await detectCountryCode();
-  if (!isManualOverride) {
-    activeTier = getTierForCountry(detectedCountry);
-    renderPricingTier(activeTier, detectedCountry, false);
-  }
+  // Detect country automatically and lock pricing to the visitor's region
+  const detectedCountry = await detectCountryCode();
+  const activeTier = getTierForCountry(detectedCountry);
+  renderPricingTier(activeTier, detectedCountry);
 }
 
 if (document.readyState === "loading") {

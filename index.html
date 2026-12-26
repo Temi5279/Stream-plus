@@ -18,10 +18,10 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css?v=5" />
+    <link rel="stylesheet" href="css/style.css?v=6" />
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
     <script type="module" src="js/ui.js?v=5"></script>
-    <script type="module" src="js/pricing.js?v=1"></script>
+    <script type="module" src="js/pricing.js?v=2"></script>
   </head>
   <body data-page="home">
     <div id="navbar-host"></div>
@@ -181,17 +181,8 @@
               <div class="pricing-region-bar" id="pricing-region-bar" role="status" aria-live="polite">
                 <span class="pricing-region-info">
                   <i data-lucide="globe"></i>
-                  <span id="pricing-region-label">Regional emerging market pricing (USD)</span>
+                  <span id="pricing-region-label">Regional pricing (USD)</span>
                 </span>
-                <span class="pricing-region-sep" aria-hidden="true">•</span>
-                <button
-                  type="button"
-                  class="pricing-tier-toggle"
-                  id="pricing-tier-toggle"
-                  aria-label="Preview global pricing"
-                >
-                  Switch to global pricing
-                </button>
               </div>
             </div>
 
@@ -276,6 +267,7 @@
                 </div>
 
                 <div class="pricing-price-row">
+                  <span class="pricing-prefix" data-price-prefix>From</span>
                   <span class="pricing-amount" data-price-amount>$2.99</span>
                   <span class="pricing-period" data-price-period>/ film</span>
                 </div>
