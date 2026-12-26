@@ -1310,16 +1310,11 @@ function openDeleteAccountModal(session) {
     confirmBtn.innerHTML = `<span>Deleting account…</span>`;
 
     try {
-      const { error } = await supabase.rpc("delete_user_account");
+      const { error } = await supabase.rpc('delete_my_account');
       if (error) {
-        const isMissingRpc =
-          error.code === "PGRST202" ||
-          error.status === 404 ||
-          /delete_user_account/i.test(error.message || "");
-        const message = isMissingRpc
-          ? "Account deletion is not yet enabled on the server (missing delete_user_account RPC function). Contact privacy@plus.watchstream.app to complete deletion."
-          : error.message || "Could not delete your account right now. Please try again.";
-        throw new Error(message);
+        throw new Error(
+          error.message || "Could not delete your account right now. Please try again."
+        );
       }
 
       clearLocalAccountStorage();
