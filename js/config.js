@@ -39,7 +39,7 @@ export const APP_CONFIG = {
 
   // Watch-time telemetry settings
   telemetry: {
-    syncIntervalSeconds: 15, // Send watch_logs batch every 15 active watch seconds
+    syncIntervalSeconds: 30, // Send watch_logs batch every 30 active watch seconds
     minLogSeconds: 3,        // Ignore accidental sub-3-second bounces
     queueStorageKey: "ws_plus_telemetry_queue",
   },

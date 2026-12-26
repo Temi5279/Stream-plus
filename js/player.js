@@ -387,6 +387,13 @@ function setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast) {
       updateAutoLabel();
     });
 
+    hls.on(HlsCtor.Events.LEVEL_LOADED, () => {
+      if (!qualityOptionsEl.querySelector("[data-quality]")) {
+        populate();
+      }
+      updateAutoLabel();
+    });
+
     hls.on(HlsCtor.Events.LEVEL_SWITCHED, () => {
       updateAutoLabel();
     });
@@ -417,6 +424,14 @@ function setupQualityMenu(hls, qualitySection, qualityOptionsEl, showToast) {
     } else {
       showToast?.(`Quality set to ${btn.textContent || "Manual"}`, "info");
     }
+  };
+
+  // Expose helper so opening the Settings menu always reflects live HLS levels
+  qualityOptionsEl._syncLevels = () => {
+    if (!qualityOptionsEl.querySelector("[data-quality]") && Array.isArray(hls.levels) && hls.levels.length) {
+      populate();
+    }
+    updateAutoLabel();
   };
 }
 
@@ -661,6 +676,7 @@ export async function initWatchPage({ showToast }) {
       settingsBtn.classList.toggle("is-active", settingsOpen);
     }
     if (settingsOpen) {
+      qualityOptionsEl?._syncLevels?.();
       shell.classList.remove("idle");
       clearTimeout(idleTimer);
     } else {
@@ -771,35 +787,65 @@ export async function initWatchPage({ showToast }) {
 
   if (castBtn) {
     const remote = video.remote;
-    if (remote && typeof remote.prompt === "function") {
-      castBtn.disabled = false;
-      castBtn.classList.remove("is-unsupported");
-      castBtn.title = "Cast to TV";
-      castBtn.setAttribute("aria-label", "Cast to TV");
+    const usesSignedCookie = Boolean(extractMediaFolder(resolveMediaUrl(streamToPlay)));
 
-      if (typeof remote.watchAvailability === "function") {
-        remote
-          .watchAvailability((available) => {
-            castBtn.classList.toggle("is-available", Boolean(available));
-          })
-          .catch(() => {
-            // Remote availability monitoring may be restricted in some browsers
-          });
+    const openCastHelpModal = () => {
+      let backdrop = document.getElementById("ws-cast-help-modal");
+      if (!backdrop) {
+        backdrop = document.createElement("div");
+        backdrop.id = "ws-cast-help-modal";
+        backdrop.className = "modal-backdrop";
+        backdrop.addEventListener("click", (ev) => {
+          if (ev.target === backdrop) backdrop.classList.remove("open");
+        });
+        document.body.appendChild(backdrop);
       }
-
-      castBtn.addEventListener("click", async () => {
-        try {
-          await remote.prompt();
-        } catch {
-          // User dismissed picker or no cast receiver found
-        }
+      backdrop.innerHTML = `
+        <div class="modal-card cast-help-card" role="dialog" aria-modal="true" aria-labelledby="cast-help-title">
+          <div class="modal-body">
+            <button type="button" class="modal-close" id="cast-help-close" aria-label="Close cast guide">
+              <i data-lucide="x"></i>
+            </button>
+            <div class="cast-help-icon" aria-hidden="true">
+              <i data-lucide="cast"></i>
+            </div>
+            <h2 id="cast-help-title">Watch on your TV</h2>
+            <p>
+              To watch on your TV, use your phone's <strong>Screen Mirroring / Cast Screen</strong>
+              or open <strong>plus.watchstream.app</strong> on your TV.
+            </p>
+            <div class="modal-actions cast-help-actions">
+              <button type="button" class="btn btn-gold btn-block" id="cast-help-ok">Got it</button>
+            </div>
+          </div>
+        </div>
+      `;
+      backdrop.classList.add("open");
+      window.lucide?.createIcons?.();
+      document.getElementById("cast-help-close")?.addEventListener("click", () => {
+        backdrop.classList.remove("open");
       });
-    } else {
-      castBtn.disabled = true;
-      castBtn.classList.add("is-unsupported");
-      castBtn.title = "Open in Chrome to cast to TV";
-      castBtn.setAttribute("aria-label", "Open in Chrome to cast to TV");
-    }
+      document.getElementById("cast-help-ok")?.addEventListener("click", () => {
+        backdrop.classList.remove("open");
+      });
+    };
+
+    castBtn.disabled = false;
+    castBtn.classList.remove("is-unsupported");
+    castBtn.title = "Watch on your TV";
+    castBtn.setAttribute("aria-label", "Cast to TV");
+
+    castBtn.addEventListener("click", async () => {
+      if (usesSignedCookie || !remote || typeof remote.prompt !== "function") {
+        openCastHelpModal();
+        return;
+      }
+      try {
+        await remote.prompt();
+      } catch {
+        openCastHelpModal();
+      }
+    });
   }
 
   scrubber?.addEventListener("input", (e) => {
@@ -833,8 +879,9 @@ export async function initWatchPage({ showToast }) {
     if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) {
       return;
     }
-    if (e.key === "Escape" && settingsOpen) {
-      setSettingsOpen(false);
+    if (e.key === "Escape") {
+      document.getElementById("ws-cast-help-modal")?.classList.remove("open");
+      if (settingsOpen) setSettingsOpen(false);
     } else if (e.code === "Space" || e.key.toLowerCase() === "k") {
       e.preventDefault();
       togglePlayback();
@@ -879,10 +926,12 @@ export async function initWatchPage({ showToast }) {
   let unloggedSeconds = 0;
   let totalSessionSeconds = 0;
   let tickInterval = null;
+  let flushInFlight = false;
   const userId = guardResult.session?.user?.id || "anonymous";
 
   async function flushWatchBatch(reason = "interval") {
-    if (unloggedSeconds < APP_CONFIG.telemetry.minLogSeconds) return;
+    if (flushInFlight || unloggedSeconds < APP_CONFIG.telemetry.minLogSeconds) return;
+    flushInFlight = true;
     const batch = Math.round(unloggedSeconds);
     unloggedSeconds = 0;
 
@@ -890,19 +939,24 @@ export async function initWatchPage({ showToast }) {
       telemetryStatusEl.textContent = `Syncing ${batch}s to Supabase watch_logs (${reason})…`;
     }
 
-    const result = await logWatchTime({
-      userId,
-      creatorId: movie.creator_id,
-      videoId: movie.id,
-      durationWatchedSeconds: batch,
-    });
+    try {
+      const result = await logWatchTime({
+        userId,
+        creatorId: movie.creator_id,
+        videoId: movie.id,
+        durationWatchedSeconds: batch,
+      });
 
-    if (telemetryStatusEl) {
-      if (result.synced) {
-        telemetryStatusEl.textContent = `Synced +${batch}s to watch_logs at ${new Date().toLocaleTimeString()}.`;
-      } else if (result.queued) {
-        telemetryStatusEl.textContent = `Queued +${batch}s locally (waiting for watch_logs table/RLS).`;
+      if (telemetryStatusEl) {
+        if (result.synced) {
+          const action = result.mode === "update" ? "Updated row" : "Saved row";
+          telemetryStatusEl.textContent = `${action} (+${batch}s) in watch_logs at ${new Date().toLocaleTimeString()}.`;
+        } else if (result.queued) {
+          telemetryStatusEl.textContent = `Queued +${batch}s locally (waiting for watch_logs table/RLS).`;
+        }
       }
+    } finally {
+      flushInFlight = false;
     }
   }
 
@@ -959,7 +1013,7 @@ export async function initWatchPage({ showToast }) {
   if (telemetryStatusEl) {
     telemetryStatusEl.textContent = isTrailerMode
       ? "Previewing trailer · telemetry ready for feature playback."
-      : `Ready · syncs every ${APP_CONFIG.telemetry.syncIntervalSeconds}s to watch_logs.`;
+      : `Ready · syncs every ${APP_CONFIG.telemetry.syncIntervalSeconds}s (single row per film).`;
   }
 }
 

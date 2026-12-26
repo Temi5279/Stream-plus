@@ -480,17 +480,58 @@ function generateLogId() {
   return `log_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+async function upsertWatchLogRow({ userId, creatorId, videoId, seconds, timestamp }) {
+  const safeUserId = userId || "anonymous";
+  const nowIso = timestamp || new Date().toISOString();
+
+  const { data: existing, error: lookupError } = await supabase
+    .from(APP_CONFIG.tables.watchLogs)
+    .select("log_id, duration_watched_seconds")
+    .eq("user_id", safeUserId)
+    .eq("video_id", videoId)
+    .order("timestamp", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (lookupError) {
+    return { error: lookupError, mode: "lookup" };
+  }
+
+  if (existing?.log_id) {
+    const nextSeconds = (Number(existing.duration_watched_seconds) || 0) + seconds;
+    const { error: updateError } = await supabase
+      .from(APP_CONFIG.tables.watchLogs)
+      .update({
+        duration_watched_seconds: nextSeconds,
+        timestamp: nowIso,
+      })
+      .eq("log_id", existing.log_id);
+
+    return { error: updateError || null, mode: "update", totalSeconds: nextSeconds };
+  }
+
+  const { error: insertError } = await supabase
+    .from(APP_CONFIG.tables.watchLogs)
+    .insert([
+      {
+        log_id: generateLogId(),
+        timestamp: nowIso,
+        user_id: safeUserId,
+        creator_id: creatorId || "creator_unknown",
+        video_id: videoId,
+        duration_watched_seconds: seconds,
+      },
+    ]);
+
+  return { error: insertError || null, mode: "insert", totalSeconds: seconds };
+}
+
 /**
- * Log active watch-time seconds into Supabase `watch_logs`.
- * Exact schema required:
- *  - log_id
- *  - timestamp
- *  - user_id
- *  - creator_id
- *  - video_id
- *  - duration_watched_seconds
+ * Sync active watch-time seconds into Supabase `watch_logs`.
+ * Maintains a single row per (user_id, video_id) by incrementing
+ * `duration_watched_seconds` rather than inserting a new row on every tick.
  *
- * Returns { synced: boolean, payload, error? }.
+ * Returns { synced: boolean, payload, mode?, error? }.
  */
 export async function logWatchTime({
   userId,
@@ -516,9 +557,13 @@ export async function logWatchTime({
   recordLocalWatchHistory(videoId, seconds);
 
   try {
-    const { error } = await supabase
-      .from(APP_CONFIG.tables.watchLogs)
-      .insert([payload]);
+    const { error, mode, totalSeconds } = await upsertWatchLogRow({
+      userId: payload.user_id,
+      creatorId: payload.creator_id,
+      videoId: payload.video_id,
+      seconds,
+      timestamp: payload.timestamp,
+    });
 
     if (error) {
       queuePendingTelemetry(payload);
@@ -526,7 +571,7 @@ export async function logWatchTime({
       return { synced: false, queued: true, payload, error: error.message };
     }
 
-    return { synced: true, payload };
+    return { synced: true, mode, totalSeconds, payload };
   } catch (err) {
     queuePendingTelemetry(payload);
     console.info("[db] watch_logs queued offline:", err.message);
@@ -536,30 +581,54 @@ export async function logWatchTime({
 
 function queuePendingTelemetry(payload) {
   const queue = readJson(APP_CONFIG.telemetry.queueStorageKey, []);
-  queue.push(payload);
-  // Cap local retry queue to the 100 most recent batches
-  writeJson(APP_CONFIG.telemetry.queueStorageKey, queue.slice(-100));
+  const key = `${payload.user_id}::${payload.video_id}`;
+  const existing = queue.find(
+    (item) => `${item.user_id}::${item.video_id}` === key
+  );
+  if (existing) {
+    existing.duration_watched_seconds =
+      (Number(existing.duration_watched_seconds) || 0) +
+      (Number(payload.duration_watched_seconds) || 0);
+    existing.timestamp = payload.timestamp;
+  } else {
+    queue.push(payload);
+  }
+  // Cap local retry queue to the 50 most recent aggregated user/video entries
+  writeJson(APP_CONFIG.telemetry.queueStorageKey, queue.slice(-50));
 }
 
 /**
  * Retry any previously queued watch_logs entries when connectivity returns.
+ * Aggregates per (user_id, video_id) so each film updates a single row.
  */
 export async function flushTelemetryQueue() {
   const queue = readJson(APP_CONFIG.telemetry.queueStorageKey, []);
   if (!queue.length) return 0;
 
-  try {
-    const { error } = await supabase
-      .from(APP_CONFIG.tables.watchLogs)
-      .insert(queue);
-    if (!error) {
-      writeJson(APP_CONFIG.telemetry.queueStorageKey, []);
-      return queue.length;
+  const remaining = [];
+  let flushedCount = 0;
+
+  for (const item of queue) {
+    try {
+      const { error } = await upsertWatchLogRow({
+        userId: item.user_id,
+        creatorId: item.creator_id,
+        videoId: item.video_id,
+        seconds: Math.round(Number(item.duration_watched_seconds) || 0),
+        timestamp: item.timestamp,
+      });
+      if (!error) {
+        flushedCount += 1;
+      } else {
+        remaining.push(item);
+      }
+    } catch {
+      remaining.push(item);
     }
-  } catch {
-    // Keep queue intact for next attempt
   }
-  return 0;
+
+  writeJson(APP_CONFIG.telemetry.queueStorageKey, remaining);
+  return flushedCount;
 }
 
 /* ── Resume Progress & Local Watch History ────────────────────────────────── */
