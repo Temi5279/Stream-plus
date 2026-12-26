@@ -1,6 +1,6 @@
-/* WatchStream Plus — Lightweight Offline Service Worker */
+/* WatchStream Plus — Offline Service Worker (Network-First for HTML/CSS/JS) */
 
-const CACHE_NAME = "watchstream-plus-v3";
+const CACHE_NAME = "watchstream-plus-v4";
 
 const APP_SHELL_ASSETS = [
   "/",
@@ -15,13 +15,13 @@ const APP_SHELL_ASSETS = [
   "/cookies/",
   "/refunds/",
   "/legal/",
-  "/css/style.css",
+  "/css/style.css?v=2",
   "/js/config.js",
   "/js/guard.js",
   "/js/auth.js",
   "/js/db.js",
   "/js/player.js",
-  "/js/ui.js",
+  "/js/ui.js?v=2",
   "/manifest.json",
   "/assets/favicon.svg",
   "/assets/icons/icon-192.png",
@@ -35,18 +35,27 @@ const APP_SHELL_ASSETS = [
   "/assets/images/the-velvet-rehearsal.jpg",
 ];
 
+function isNetworkFirstRequest(request, url) {
+  if (request.mode === "navigate") return true;
+  const pathname = url.pathname.toLowerCase();
+  return (
+    pathname.endsWith(".html") ||
+    pathname.endsWith(".css") ||
+    pathname.endsWith(".js") ||
+    pathname.endsWith(".mjs")
+  );
+}
+
 self.addEventListener("install", (event) => {
+  self.skipWaiting();
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) =>
-        Promise.allSettled(
-          APP_SHELL_ASSETS.map((url) =>
-            cache.add(new Request(url, { cache: "reload" }))
-          )
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        APP_SHELL_ASSETS.map((url) =>
+          cache.add(new Request(url, { cache: "reload" }))
         )
       )
-      .then(() => self.skipWaiting())
+    )
   );
 });
 
@@ -68,38 +77,48 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
 
-  // Only cache safe GET requests on the same origin; never intercept video range or Supabase calls.
+  // Only handle safe GET requests on the same origin; never intercept video range or external API calls.
   if (request.method !== "GET") return;
   if (request.headers.has("range")) return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // HTML navigations: network-first with offline cache fallback.
-  if (request.mode === "navigate") {
+  // Never intercept sw.js itself so browser update checks always hit the network.
+  if (url.pathname === "/sw.js") return;
+
+  // Network-first for HTML, CSS, and JS: fetch latest, update cache, fall back to cache offline.
+  if (isNetworkFirstRequest(request, url)) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-cache" })
         .then((response) => {
-          if (response.ok) {
+          if (response && response.ok && response.type === "basic") {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
           return response;
         })
         .catch(async () => {
-          const cached = await caches.match(request);
+          const cached =
+            (await caches.match(request)) ||
+            (await caches.match(request, { ignoreSearch: true }));
           if (cached) return cached;
-          return (
-            (await caches.match("/index.html")) ||
-            (await caches.match("/")) ||
-            new Response("Offline", { status: 503, statusText: "Offline" })
-          );
+
+          if (request.mode === "navigate") {
+            return (
+              (await caches.match("/index.html")) ||
+              (await caches.match("/")) ||
+              new Response("Offline", { status: 503, statusText: "Offline" })
+            );
+          }
+
+          return new Response("Offline", { status: 503, statusText: "Offline" });
         })
     );
     return;
   }
 
-  // Same-origin static assets: cache-first with background refresh.
+  // Cache-first with background refresh for images, icons, manifest, and other static assets.
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
