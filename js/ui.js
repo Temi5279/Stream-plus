@@ -25,7 +25,7 @@ import {
   redirectToLanding,
   buildAuthRedirectUrl,
 } from "./guard.js";
-import { initWatchPage } from "./player.js?v=7";
+import { initWatchPage } from "./player.js?v=8";
 import {
   initAnalytics,
   getAnalyticsConsent,

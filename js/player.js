@@ -147,10 +147,17 @@ async function requestSignedMediaCookie(folder, hasRetried = false) {
   const tokenUrl = `${MEDIA_TOKEN_ENDPOINT}?folder=${encodeURIComponent(folder)}`;
   const accessToken = await getFreshAccessToken({ forceRefresh: hasRetried });
 
-  if (!accessToken) {
+  const hasToken = Boolean(accessToken);
+  console.info("[player] Calling /_token", {
+    folder,
+    tokenSent: hasToken ? "YES" : "NO",
+  });
+
+  if (!hasToken) {
     throw createTokenAuthError("Sign in required to authorize stream playback.", {
       folder,
       tokenUrl,
+      tokenSent: false,
       status: "NO_ACCESS_TOKEN",
       body: "No active Supabase session access token found after refresh.",
       networkError: "",
@@ -171,6 +178,7 @@ async function requestSignedMediaCookie(folder, hasRetried = false) {
     throw createTokenAuthError(`Network error calling /_token: ${msg}`, {
       folder,
       tokenUrl,
+      tokenSent: hasToken,
       status: "NETWORK_ERROR",
       body: "(No HTTP response received — request threw before completion, e.g. CORS or network failure.)",
       networkError: msg,
@@ -192,6 +200,7 @@ async function requestSignedMediaCookie(folder, hasRetried = false) {
     throw createTokenAuthError(`Stream authorization failed (${response.status}).`, {
       folder,
       tokenUrl,
+      tokenSent: hasToken,
       status: `${response.status}${response.statusText ? ` ${response.statusText}` : ""}`,
       body: bodyText.trim() || "(empty response body)",
       networkError: "",
@@ -239,6 +248,7 @@ function renderTokenDebugError(details = {}, onRetry = null) {
     box.appendChild(row);
   };
 
+  addRow("Token sent", details.tokenSent ? "YES" : "NO");
   addRow("Folder sent", details.folder || "(empty)");
   addRow(
     details.networkError ? "Fetch / Network Error" : "HTTP Status",
